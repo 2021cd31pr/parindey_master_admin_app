@@ -11,6 +11,7 @@ class DeliveryPartner {
   final bool active;
   final bool available;
   final double rating;
+  final int ratingCount;
   final int totalDeliveries;
   final int activeOrderCount;
   final String createdAt;
@@ -28,6 +29,7 @@ class DeliveryPartner {
     required this.active,
     required this.available,
     required this.rating,
+    this.ratingCount = 0,
     required this.totalDeliveries,
     this.activeOrderCount = 0,
     required this.createdAt,
@@ -58,6 +60,7 @@ class DeliveryPartner {
       active: json['active'] as bool? ?? true,
       available: json['available'] as bool? ?? true,
       rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
+      ratingCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
       totalDeliveries: (json['totalDeliveries'] as num?)?.toInt() ?? 0,
       activeOrderCount: (json['activeOrderCount'] as num?)?.toInt() ?? 0,
       createdAt: json['createdAt']?.toString() ?? '',

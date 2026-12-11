@@ -1,3 +1,4 @@
+import '../models/hotel_payout.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1086,6 +1087,88 @@ class ApiService {
       throw Exception('Image upload timed out (45s).');
     } catch (e) {
       throw Exception('Image upload failed: $e');
+    }
+  }
+
+  /// 36. POST /api/v1/admin/restaurants/{restaurantId}/payouts
+  Future<HotelPayoutActionResponse> recordHotelPayout({
+    required String restaurantId,
+    required double amount,
+    String? billNumber,
+    String paymentMode = 'BANK_TRANSFER',
+    String? referenceNumber,
+    String? notes,
+    String? periodFrom,
+    String? periodTo,
+    int? ordersCount,
+    double? grossFoodSales,
+    double? commissionDeducted,
+    double? netPayableAtBilling,
+  }) async {
+    final bodyData = json.encode({
+      'amount': amount,
+      'paymentMode': paymentMode,
+      if (billNumber != null && billNumber.isNotEmpty) 'billNumber': billNumber,
+      if (referenceNumber != null && referenceNumber.isNotEmpty) 'referenceNumber': referenceNumber,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      if (periodFrom != null && periodFrom.isNotEmpty) 'periodFrom': periodFrom,
+      if (periodTo != null && periodTo.isNotEmpty) 'periodTo': periodTo,
+      'ordersCount': ?ordersCount,
+      'grossFoodSales': ?grossFoodSales,
+      'commissionDeducted': ?commissionDeducted,
+      'netPayableAtBilling': ?netPayableAtBilling,
+    });
+
+    final response = await _executeWithTimeout(
+      () => _client.post(
+        Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/payouts'),
+        headers: _headers,
+        body: bodyData,
+      ),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return HotelPayoutActionResponse.fromJson(json.decode(response.body) as Map<String, dynamic>);
+    } else {
+      throw Exception(_extractApiErrorMessage(response, 'Failed to generate and save hotel payout bill'));
+    }
+  }
+
+  /// 37. GET /api/v1/admin/restaurants/{restaurantId}/payouts
+  Future<List<HotelPayoutDto>> fetchHotelPayouts({
+    required String restaurantId,
+    String? fromDate,
+    String? toDate,
+  }) async {
+    final queryParams = <String, String>{
+      if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
+      if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
+    };
+    final uri = Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/payouts')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
+    final response = await _executeWithTimeout(() => _client.get(uri, headers: _headers));
+    if (response.statusCode == 200) {
+      final list = json.decode(response.body) as List<dynamic>;
+      return list.map((item) => HotelPayoutDto.fromJson(item as Map<String, dynamic>)).toList();
+    } else {
+      throw Exception(_extractApiErrorMessage(response, 'Failed to load hotel payout bills'));
+    }
+  }
+
+  /// 38. DELETE /api/v1/admin/restaurants/{restaurantId}/payouts/{payoutId}
+  Future<void> deleteHotelPayout({
+    required String restaurantId,
+    required String payoutId,
+  }) async {
+    final response = await _executeWithTimeout(
+      () => _client.delete(
+        Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/payouts/$payoutId'),
+        headers: _headers,
+      ),
+    );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception(_extractApiErrorMessage(response, 'Failed to delete hotel payout bill'));
     }
   }
 }

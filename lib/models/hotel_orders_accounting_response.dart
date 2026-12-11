@@ -1,4 +1,5 @@
 import 'accounting_summary.dart';
+import 'hotel_payout.dart';
 
 class OrderItemDetail {
   final String id;
@@ -150,6 +151,10 @@ class AdminHotelAccountingResponse {
   final int totalPages;
   final int currentPage;
   final int pageSize;
+  final double lifetimeEarnedPayable;
+  final double lifetimePaidToHotel;
+  final double lifetimePendingAmountToGive;
+  final List<HotelPayoutDto> payouts;
 
   AdminHotelAccountingResponse({
     required this.restaurantId,
@@ -164,6 +169,10 @@ class AdminHotelAccountingResponse {
     this.totalPages = 1,
     this.currentPage = 0,
     this.pageSize = 20,
+    this.lifetimeEarnedPayable = 0.0,
+    this.lifetimePaidToHotel = 0.0,
+    this.lifetimePendingAmountToGive = 0.0,
+    this.payouts = const [],
   });
 
   factory AdminHotelAccountingResponse.fromJson(Map<String, dynamic> json) {
@@ -181,6 +190,16 @@ class AdminHotelAccountingResponse {
       orderList = (json['content'] as List).map((i) => HotelOrderItem.fromJson(i)).toList();
     }
 
+    List<HotelPayoutDto> payoutList = [];
+    if (json['payouts'] != null && json['payouts'] is List) {
+      payoutList = (json['payouts'] as List).map((i) => HotelPayoutDto.fromJson(i)).toList();
+    }
+
+    final earned = (json['lifetimeEarnedPayable'] as num?)?.toDouble() ?? summaryObj.totalPayableToHotel;
+    final paid = (json['lifetimePaidToHotel'] as num?)?.toDouble() ?? 0.0;
+    final pending = (json['lifetimePendingAmountToGive'] as num?)?.toDouble() ??
+        (earned - paid < 0 ? 0.0 : earned - paid);
+
     return AdminHotelAccountingResponse(
       restaurantId: json['restaurantId']?.toString() ?? json['id']?.toString() ?? '',
       restaurantName: json['restaurantName']?.toString() ?? 'Hotel',
@@ -194,6 +213,10 @@ class AdminHotelAccountingResponse {
       totalPages: (json['totalPages'] as num?)?.toInt() ?? 1,
       currentPage: (json['currentPage'] as num?)?.toInt() ?? (json['number'] as num?)?.toInt() ?? 0,
       pageSize: (json['pageSize'] as num?)?.toInt() ?? (json['size'] as num?)?.toInt() ?? 20,
+      lifetimeEarnedPayable: earned,
+      lifetimePaidToHotel: paid,
+      lifetimePendingAmountToGive: pending,
+      payouts: payoutList,
     );
   }
 }

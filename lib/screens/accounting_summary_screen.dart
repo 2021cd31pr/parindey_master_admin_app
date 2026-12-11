@@ -412,8 +412,30 @@ class _AccountingSummaryScreenState extends State<AccountingSummaryScreen> {
                                         children: [
                                           Expanded(child: _hotelMetric('Gross Paid', '\u20B9${hotel.totalCustomerPaid.toStringAsFixed(0)}', AppTheme.textPrimary)),
                                           Expanded(child: _hotelMetric('To Hotel', '\u20B9${hotel.totalPayableToHotel.toStringAsFixed(0)}', AppTheme.primaryAccent)),
-                                          Expanded(child: _hotelMetric('To Rider', '\u20B9${hotel.totalPayableToDeliveryBoy.toStringAsFixed(0)}', AppTheme.warningText)),
+                                          Expanded(child: _hotelMetric('Paid Bill', '\u20B9${hotel.lifetimePaidToHotel.toStringAsFixed(0)}', AppTheme.infoText)),
+                                          Expanded(child: _hotelMetric('Pending', '\u20B9${hotel.lifetimePendingAmountToGive.toStringAsFixed(0)}', hotel.lifetimePendingAmountToGive > 0 ? AppTheme.warningText : AppTheme.successText)),
                                           Expanded(child: _hotelMetric('Profit', '\u20B9${hotel.totalPlatformProfit.toStringAsFixed(0)}', AppTheme.successText)),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.end,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.successBg,
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(Icons.receipt_long, size: 12, color: AppTheme.successText),
+                                                SizedBox(width: 4),
+                                                Text('Open Hisab & Payout Bills', style: TextStyle(color: AppTheme.successText, fontSize: 10, fontWeight: FontWeight.bold)),
+                                              ],
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ],

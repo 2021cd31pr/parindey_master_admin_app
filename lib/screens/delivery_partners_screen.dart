@@ -499,7 +499,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                           runSpacing: 6,
                                           children: [
                                             _tagChip(Icons.local_shipping, '${partner.totalDeliveries} Deliv', AppTheme.infoText),
-                                            _tagChip(Icons.star, partner.rating.toStringAsFixed(1), AppTheme.warningText),
+                                            _tagChip(Icons.star, partner.ratingCount > 0 ? '${partner.rating.toStringAsFixed(1)} (${partner.ratingCount})' : partner.rating.toStringAsFixed(1), AppTheme.warningText),
                                             if (partner.vehicleNumber.isNotEmpty)
                                               _tagChip(Icons.confirmation_number, partner.vehicleNumber, AppTheme.textSecondary),
                                           ],

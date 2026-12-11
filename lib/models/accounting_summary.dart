@@ -69,6 +69,8 @@ class HotelAccountingItem {
   final double totalPayableToHotel;
   final double totalPayableToDeliveryBoy;
   final double totalPlatformProfit;
+  final double lifetimePaidToHotel;
+  final double lifetimePendingAmountToGive;
 
   HotelAccountingItem({
     required this.restaurantId,
@@ -85,9 +87,15 @@ class HotelAccountingItem {
     this.totalPayableToHotel = 0.0,
     this.totalPayableToDeliveryBoy = 0.0,
     this.totalPlatformProfit = 0.0,
+    this.lifetimePaidToHotel = 0.0,
+    this.lifetimePendingAmountToGive = 0.0,
   });
 
   factory HotelAccountingItem.fromJson(Map<String, dynamic> json) {
+    final payable = (json['totalPayableToHotel'] as num?)?.toDouble() ?? 0.0;
+    final paid = (json['lifetimePaidToHotel'] as num?)?.toDouble() ?? 0.0;
+    final pending = (json['lifetimePendingAmountToGive'] as num?)?.toDouble() ??
+        (payable - paid < 0 ? 0.0 : payable - paid);
     return HotelAccountingItem(
       restaurantId: json['restaurantId']?.toString() ?? json['id']?.toString() ?? '',
       restaurantName: json['restaurantName']?.toString() ?? json['name']?.toString() ?? 'Hotel',
@@ -100,9 +108,11 @@ class HotelAccountingItem {
       totalPlatformFeeCollected: (json['totalPlatformFeeCollected'] as num?)?.toDouble() ?? 0.0,
       totalGstForGovt: (json['totalGstForGovt'] as num?)?.toDouble() ?? 0.0,
       totalHotelCommissionEarned: (json['totalHotelCommissionEarned'] as num?)?.toDouble() ?? 0.0,
-      totalPayableToHotel: (json['totalPayableToHotel'] as num?)?.toDouble() ?? 0.0,
+      totalPayableToHotel: payable,
       totalPayableToDeliveryBoy: (json['totalPayableToDeliveryBoy'] as num?)?.toDouble() ?? 0.0,
       totalPlatformProfit: (json['totalPlatformProfit'] as num?)?.toDouble() ?? 0.0,
+      lifetimePaidToHotel: paid,
+      lifetimePendingAmountToGive: pending,
     );
   }
 }
