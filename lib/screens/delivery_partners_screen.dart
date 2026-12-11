@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_delivery_partner_dialog.dart';
 import '../widgets/glass_container.dart';
+import 'rider_detail_history_screen.dart';
 import 'rider_hisab_screen.dart';
 
 class DeliveryPartnersScreen extends StatefulWidget {
@@ -352,10 +353,24 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
 
                           return Container(
                             margin: const EdgeInsets.only(bottom: 10),
-                            child: GlassContainer(
-                              borderRadius: 14,
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (ctx) => RiderDetailHistoryScreen(
+                                      partnerId: partner.id,
+                                      phone: partner.phone,
+                                      initialPartner: partner,
+                                    ),
+                                  ),
+                                ).then((_) => _loadPartners());
+                              },
+                              child: GlassContainer(
+                                borderRadius: 14,
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
@@ -503,8 +518,30 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                       ),
                                     ],
                                   ),
+                                  const Divider(color: AppTheme.borderLight, height: 12),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Row(
+                                        children: [
+                                          Icon(Icons.analytics_outlined, size: 14, color: AppTheme.primaryAccent),
+                                          SizedBox(width: 5),
+                                          Text(
+                                            'Tap to view Delivery KPIs & Payout Due',
+                                            style: TextStyle(
+                                              color: AppTheme.primaryAccent,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const Icon(Icons.chevron_right, size: 18, color: AppTheme.primaryAccent),
+                                    ],
+                                  ),
                                 ],
                               ),
+                            ),
                             ),
                           );
                         },

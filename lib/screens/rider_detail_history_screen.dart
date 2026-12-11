@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/delivery_partner.dart';
 import '../models/hotel_orders_accounting_response.dart';
 import '../models/rider_accounting.dart';
 import '../models/rider_detail_accounting_response.dart';
@@ -10,11 +11,13 @@ import '../widgets/record_rider_payout_dialog.dart';
 class RiderDetailHistoryScreen extends StatefulWidget {
   final String partnerId;
   final String? phone;
+  final DeliveryPartner? initialPartner;
 
   const RiderDetailHistoryScreen({
     super.key,
     required this.partnerId,
     this.phone,
+    this.initialPartner,
   });
 
   @override
@@ -32,6 +35,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
 
   bool _isLoading = true;
   bool _isLoadingMore = false;
+  String? _loadError;
 
   // Filters
   String _dateRangeFilter = 'ALL';
@@ -61,6 +65,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     } else {
       setState(() {
         _isLoading = true;
+        _loadError = null;
         _currentPage = 0;
       });
     }
@@ -68,7 +73,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     try {
       final fetched = await _apiService.fetchRiderDetailAccounting(
         partnerId: widget.partnerId,
-        phone: widget.phone,
+        phone: widget.phone ?? widget.initialPartner?.phone,
         status: _selectedStatus,
         fromDate: _fromDate,
         toDate: _toDate,
@@ -91,9 +96,10 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
           _isLoadingMore = false;
         });
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
+          _loadError = e.toString().replaceFirst('Exception: ', '');
           _isLoading = false;
           _isLoadingMore = false;
         });
@@ -140,16 +146,17 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
   }
 
   void _openRecordPayoutDialog() async {
+    final initP = widget.initialPartner;
     final summary = _accountingData?.summary ?? RiderAccountingItem(
       deliveryPartnerId: widget.partnerId,
-      name: _accountingData?.name ?? 'Rider',
-      phone: widget.phone ?? '',
-      cityId: '',
-      cityName: _accountingData?.cityName ?? '',
-      vehicleNumber: _accountingData?.vehicleNumber ?? '',
-      active: true,
-      available: true,
-      rating: 5.0,
+      name: _accountingData?.name ?? initP?.name ?? 'Rider',
+      phone: widget.phone ?? initP?.phone ?? '',
+      cityId: initP?.cityId ?? '',
+      cityName: _accountingData?.cityName ?? initP?.cityName ?? '',
+      vehicleNumber: _accountingData?.vehicleNumber ?? initP?.vehicleNumber ?? '',
+      active: initP?.active ?? true,
+      available: initP?.available ?? true,
+      rating: _accountingData?.rating ?? initP?.rating ?? 5.0,
     );
 
     final result = await showDialog<bool>(
@@ -161,7 +168,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
       ),
     );
 
-    if (result == true && mounted) {
+    if (result == true) {
       _loadRiderAccounting(page: 0);
     }
   }
@@ -170,8 +177,8 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Undo / Delete Payout Entry?'),
-        content: Text('Delete payout entry of ₹${payout.amount.toStringAsFixed(2)} made on ${payout.paidAt}?'),
+        title: const Text('Delete Payout Record?'),
+        content: Text('Delete payout of \u20B9${payout.amount.toStringAsFixed(2)} (${payout.paymentMode})? Rider balance will increase accordingly.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
@@ -207,7 +214,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
 
   String _formatShortTimestamp(String isoStr) {
     try {
-      final dt = DateTime.parse(isoStr);
+      final dt = DateTime.parse(isoStr).toLocal();
       final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
       final ampm = dt.hour >= 12 ? 'PM' : 'AM';
       final minute = dt.minute.toString().padLeft(2, '0');
@@ -219,29 +226,36 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
 
   @override
   Widget build(BuildContext context) {
-    final riderName = _accountingData?.name ?? 'Rider History';
-    final riderPhone = _accountingData?.phone ?? widget.phone ?? '';
-    final vehicleNo = _accountingData?.vehicleNumber ?? '';
-    final dlNo = _accountingData?.drivingLicenseNumber ?? '';
-    final cityName = _accountingData?.cityName ?? '';
+    final initP = widget.initialPartner;
+    final riderName = _accountingData?.name ?? initP?.name ?? 'Rider KPIs & Hisab';
+    final riderPhone = _accountingData?.phone ?? widget.phone ?? initP?.phone ?? '';
+    final vehicleNo = _accountingData?.vehicleNumber ?? initP?.vehicleNumber ?? '';
+    final dlNo = _accountingData?.drivingLicenseNumber ?? initP?.drivingLicenseNumber ?? '';
+    final cityName = _accountingData?.cityName ?? initP?.cityName ?? '';
+    final rating = _accountingData?.rating ?? initP?.rating ?? 5.0;
+    final isAvailable = _accountingData?.available ?? initP?.available ?? true;
+
     final summary = _accountingData?.summary ?? RiderAccountingItem(
       deliveryPartnerId: widget.partnerId,
       name: riderName,
       phone: riderPhone,
-      cityId: '',
+      cityId: initP?.cityId ?? '',
       cityName: cityName,
       vehicleNumber: vehicleNo,
-      active: true,
-      available: true,
-      rating: 5.0,
+      active: initP?.active ?? true,
+      available: isAvailable,
+      rating: rating,
+      deliveredOrders: initP?.totalDeliveries ?? 0,
+      activeOrders: initP?.activeOrderCount ?? 0,
     );
 
     final pendingAmt = summary.lifetimePendingAmountToGive;
+    final owesRider = pendingAmt > 0.01;
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        title: Text(riderName.toUpperCase()),
+        title: Text(riderName.toUpperCase(), overflow: TextOverflow.ellipsis),
         backgroundColor: Colors.white,
         foregroundColor: AppTheme.textPrimary,
         elevation: 0.5,
@@ -249,7 +263,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
           IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.textPrimary),
             onPressed: () => _loadRiderAccounting(page: 0),
-            tooltip: 'Refresh Ledger',
+            tooltip: 'Refresh Rider KPIs & Ledger',
           ),
         ],
         bottom: PreferredSize(
@@ -262,22 +276,22 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
               labelColor: AppTheme.primaryAccent,
               unselectedLabelColor: AppTheme.textSecondary,
               labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-              tabs: const [
-                Tab(text: '🚚 Delivery History'),
-                Tab(text: '💳 Payment History'),
+              tabs: [
+                Tab(text: 'Delivery History (${_orders.length})'),
+                Tab(text: 'Payment History (${_payouts.length})'),
               ],
             ),
           ),
         ),
       ),
-      body: _isLoading && _orders.isEmpty && _payouts.isEmpty
+      body: _isLoading && _accountingData == null
           ? const Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   CircularProgressIndicator(color: AppTheme.primaryAccent),
                   SizedBox(height: 16),
-                  Text('Loading rider payout ledger & history...', style: TextStyle(color: AppTheme.textSecondary)),
+                  Text('Loading rider delivery KPIs & payout balance...', style: TextStyle(color: AppTheme.textSecondary)),
                 ],
               ),
             )
@@ -290,7 +304,30 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. RIDER PROFILE & 4-METRIC BALANCE CARD
+                    if (_loadError != null) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.errorBg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.warning_amber_rounded, color: AppTheme.errorText, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _loadError!,
+                                style: const TextStyle(color: AppTheme.errorText, fontSize: 11, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
+                    // 1. RIDER PROFILE + WHAT TO PAY RIDER CARD
                     GlassContainer(
                       borderRadius: 14,
                       padding: const EdgeInsets.all(12),
@@ -300,9 +337,13 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                           Row(
                             children: [
                               CircleAvatar(
-                                backgroundColor: pendingAmt > 0 ? const Color(0xFFFEF2F2) : AppTheme.successBg,
+                                backgroundColor: owesRider ? const Color(0xFFFEF2F2) : AppTheme.successBg,
                                 radius: 20,
-                                child: Icon(Icons.two_wheeler, color: pendingAmt > 0 ? AppTheme.errorText : AppTheme.successText, size: 20),
+                                child: Icon(
+                                  Icons.two_wheeler,
+                                  color: owesRider ? AppTheme.errorText : AppTheme.successText,
+                                  size: 20,
+                                ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -310,17 +351,29 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(riderName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(color: AppTheme.successBg, borderRadius: BorderRadius.circular(6)),
-                                          child: Text('📍 $cityName', style: const TextStyle(color: AppTheme.successText, fontSize: 9, fontWeight: FontWeight.bold)),
+                                        Expanded(
+                                          child: Text(
+                                            riderName,
+                                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
+                                        const SizedBox(width: 6),
+                                        if (cityName.isNotEmpty)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(color: AppTheme.successBg, borderRadius: BorderRadius.circular(6)),
+                                            child: Text(cityName, style: const TextStyle(color: AppTheme.successText, fontSize: 9, fontWeight: FontWeight.bold)),
+                                          ),
                                       ],
                                     ),
-                                    Text('📞 $riderPhone ${vehicleNo.isNotEmpty ? "• $vehicleNo" : ""} ${dlNo.isNotEmpty ? "(DL: $dlNo)" : ""}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '$riderPhone${vehicleNo.isNotEmpty ? " \u2022 $vehicleNo" : ""}${dlNo.isNotEmpty ? " (DL: $dlNo)" : ""}',
+                                      style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -328,15 +381,65 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                           ),
                           const Divider(color: AppTheme.borderLight, height: 16),
 
-                          // 4-Metric Balance Strip
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _buildProfileKpi('Earned', '₹${summary.lifetimeEarnedPayout.toStringAsFixed(2)}'),
-                              _buildProfileKpi('Already Paid', '₹${summary.lifetimePaidToRider.toStringAsFixed(2)}'),
-                              _buildProfileKpi('To Give (Bal)', '₹${summary.lifetimePendingAmountToGive.toStringAsFixed(2)}', isHighlight: true),
-                              _buildProfileKpi('In-Transit', '₹${summary.activeInProgressPayout.toStringAsFixed(2)}'),
-                            ],
+                          // Highlight Banner: Net Amount You Need to Pay This Rider
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: owesRider ? const Color(0xFFFEF2F2) : AppTheme.successBg,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: owesRider ? AppTheme.errorText.withValues(alpha: 0.25) : AppTheme.successText.withValues(alpha: 0.25),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        owesRider ? 'BALANCE TO PAY RIDER' : 'PAYOUT BALANCE SETTLED',
+                                        style: TextStyle(
+                                          color: owesRider ? AppTheme.errorText : AppTheme.successText,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 0.4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '\u20B9${pendingAmt.toStringAsFixed(2)}',
+                                        style: TextStyle(
+                                          color: owesRider ? AppTheme.errorText : AppTheme.successText,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      'Earned: \u20B9${summary.lifetimeEarnedPayout.toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
+                                    ),
+                                    Text(
+                                      'Paid: \u20B9${summary.lifetimePaidToRider.toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.successText),
+                                    ),
+                                    if (summary.activeInProgressPayout > 0)
+                                      Text(
+                                        'In-Transit: \u20B9${summary.activeInProgressPayout.toStringAsFixed(2)}',
+                                        style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
 
                           if (summary.codCashCollectedByRider > 0) ...[
@@ -347,8 +450,18 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('COD Cash Collected: ₹${summary.codCashCollectedByRider.toStringAsFixed(2)}', style: const TextStyle(fontSize: 10, color: Color(0xFFD97706), fontWeight: FontWeight.bold)),
-                                  Text('Net Payable After COD: ₹${summary.netPayableAfterCod.toStringAsFixed(2)}', style: const TextStyle(fontSize: 10, color: Color(0xFFD97706), fontWeight: FontWeight.bold)),
+                                  Expanded(
+                                    child: Text(
+                                      'COD Cash With Rider: \u20B9${summary.codCashCollectedByRider.toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 10.5, color: Color(0xFFD97706), fontWeight: FontWeight.bold),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Net After COD: \u20B9${summary.netPayableAfterCod.toStringAsFixed(2)}',
+                                    style: const TextStyle(fontSize: 10.5, color: Color(0xFFD97706), fontWeight: FontWeight.bold),
+                                  ),
                                 ],
                               ),
                             ),
@@ -369,7 +482,10 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                               ),
                               onPressed: _openRecordPayoutDialog,
                               icon: const Icon(Icons.payments, size: 18),
-                              label: Text('Record Payment / Pay Rider (₹${summary.lifetimePendingAmountToGive.toStringAsFixed(2)})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              label: Text(
+                                'Pay Rider / Record Payment (\u20B9${pendingAmt.toStringAsFixed(2)})',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                              ),
                             ),
                           ),
                         ],
@@ -377,7 +493,76 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                     ),
                     const SizedBox(height: 12),
 
-                    // 2. DATE & STATUS CHIPS
+                    // 2. DELIVERY PERFORMANCE KPIs GRID
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'DELIVERY KPIs',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textSecondary, letterSpacing: 0.4),
+                        ),
+                        Text(
+                          _dateRangeFilter == 'ALL' ? 'All Time' : _dateRangeFilter,
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.primaryAccent),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: 3,
+                      childAspectRatio: 1.55,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      children: [
+                        _buildKpiTile(
+                          'Delivered',
+                          '${summary.deliveredOrders}',
+                          'of ${summary.totalOrders} total',
+                          AppTheme.successText,
+                          Icons.check_circle_outline,
+                        ),
+                        _buildKpiTile(
+                          'Active Orders',
+                          '${summary.activeOrders}',
+                          'In-transit: \u20B9${summary.activeInProgressPayout.toStringAsFixed(0)}',
+                          AppTheme.primaryAccent,
+                          Icons.delivery_dining,
+                        ),
+                        _buildKpiTile(
+                          'Distance',
+                          '${summary.totalDistanceKm.toStringAsFixed(1)} km',
+                          'Total covered',
+                          const Color(0xFF0284C7),
+                          Icons.route_outlined,
+                        ),
+                        _buildKpiTile(
+                          'Period Earned',
+                          '\u20B9${summary.deliveredEarnedPayout.toStringAsFixed(0)}',
+                          'Selected range',
+                          const Color(0xFF059669),
+                          Icons.account_balance_wallet_outlined,
+                        ),
+                        _buildKpiTile(
+                          'Period Paid',
+                          '\u20B9${summary.totalPaidToRider.toStringAsFixed(0)}',
+                          '${summary.payoutCount} payout(s)',
+                          const Color(0xFF4F46E5),
+                          Icons.receipt_long_outlined,
+                        ),
+                        _buildKpiTile(
+                          'Rating',
+                          '${rating.toStringAsFixed(1)} \u2605',
+                          '${summary.cancelledOrders} cancelled',
+                          AppTheme.warningText,
+                          Icons.star_outline,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 3. DATE FILTER CHIPS
                     Row(
                       children: [
                         const Icon(Icons.filter_list, size: 16, color: AppTheme.primaryAccent),
@@ -391,7 +576,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                 _buildDateChip('TODAY', 'Today'),
                                 _buildDateChip('WEEK', '7 Days'),
                                 _buildDateChip('MONTH', 'This Month'),
-                                _buildDateChip('CUSTOM', _fromDate != null ? 'Custom' : 'Custom'),
+                                _buildDateChip('CUSTOM', _fromDate != null && _dateRangeFilter == 'CUSTOM' ? '$_fromDate to $_toDate' : 'Custom'),
                               ],
                             ),
                           ),
@@ -400,7 +585,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                     ),
                     const SizedBox(height: 12),
 
-                    // 3. TAB VIEWS (DELIVERY HISTORY vs PAYMENT HISTORY)
+                    // 4. TAB VIEWS (DELIVERY HISTORY vs PAYMENT HISTORY)
                     SizedBox(
                       height: 550,
                       child: TabBarView(
@@ -415,6 +600,44 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                 ),
               ),
             ),
+    );
+  }
+
+  Widget _buildKpiTile(String label, String value, String sub, Color accent, IconData icon) {
+    return GlassContainer(
+      borderRadius: 12,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 13, color: accent),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 9.5, fontWeight: FontWeight.w600),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          Text(
+            value,
+            style: TextStyle(color: accent, fontSize: 15, fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            sub,
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 9),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 
@@ -453,7 +676,14 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('#$formattedId • ${_formatShortTimestamp(order.createdAt)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary)),
+                          Expanded(
+                            child: Text(
+                              '#$formattedId \u2022 ${_formatShortTimestamp(order.createdAt)}',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
@@ -480,9 +710,17 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Distance: ${order.distanceKm} km • Items: ${order.itemsSummary}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
+                          Expanded(
+                            child: Text(
+                              'Distance: ${order.distanceKm} km \u2022 Items: ${order.itemsSummary}',
+                              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Text(
-                            'Rider Payout: ₹${order.payableToDeliveryBoy.toStringAsFixed(2)}',
+                            'Rider Payout: \u20B9${order.payableToDeliveryBoy.toStringAsFixed(2)}',
                             style: const TextStyle(color: Color(0xFF059669), fontSize: 12, fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -552,7 +790,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('₹${payout.amount.toStringAsFixed(2)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+                          Text('\u20B9${payout.amount.toStringAsFixed(2)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(4)),
@@ -603,26 +841,6 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildProfileKpi(String label, String value, {bool isHighlight = false}) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 9), overflow: TextOverflow.ellipsis),
-          Text(
-            value,
-            style: TextStyle(
-              color: isHighlight ? AppTheme.errorText : AppTheme.textPrimary,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }
