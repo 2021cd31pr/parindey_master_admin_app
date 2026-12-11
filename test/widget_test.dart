@@ -9,21 +9,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:parindey_admin/main.dart';
-import 'package:parindey_admin/screens/admin_login_screen.dart';
 
 void main() {
-  testWidgets('master admin app requires OTP sign in', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const ParindeyAdminApp());
 
-    expect(find.byType(MaterialApp), findsOneWidget);
-    expect(
-      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
-      'Parindey Master Admin',
-    );
-    expect(find.byType(AdminLoginScreen), findsOneWidget);
-    expect(find.text('Master Admin Sign In'), findsOneWidget);
+    // Verify that our counter starts at 0.
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('1'), findsNothing);
+
+    // Tap the '+' icon and trigger a frame.
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pump();
+
+    // Verify that our counter has incremented.
+    expect(find.text('0'), findsNothing);
+    expect(find.text('1'), findsOneWidget);
   });
 }

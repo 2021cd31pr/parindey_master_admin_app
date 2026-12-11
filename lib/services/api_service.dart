@@ -1,13 +1,10 @@
 import '../models/hotel_payout.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-
 import '../models/accounting_summary.dart';
 import '../models/admin_kpi_response.dart';
 import '../models/admin_order.dart';
@@ -26,20 +23,16 @@ import '../models/rider_detail_accounting_response.dart';
 class ApiService {
   static const String baseUrl = 'https://parindey-production.up.railway.app';
   static const Duration requestTimeout = Duration(seconds: 45);
-  static String? adminAccessToken;
 
   // Persistent HTTP Client for TCP Connection Reuse / Keep-Alive
   final http.Client _client = http.Client();
 
-  Map<String, String> get _headers => {
+  final Map<String, String> _headers = const {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
-    if (adminAccessToken != null) 'Authorization': 'Bearer $adminAccessToken',
   };
 
-  Future<http.Response> _executeWithTimeout(
-    Future<http.Response> Function() httpCall,
-  ) async {
+  Future<http.Response> _executeWithTimeout(Future<http.Response> Function() httpCall) async {
     try {
       final response = await httpCall().timeout(requestTimeout);
       return response;
@@ -50,96 +43,29 @@ class ApiService {
     }
   }
 
-  Future<void> sendAdminLoginOtp(String phone) async {
-    final response = await _executeWithTimeout(
-      () => _client.post(
-        Uri.parse('$baseUrl/api/v1/auth/login/send-otp'),
-        headers: _headers,
-        body: json.encode({'phone': phone.trim(), 'isSignup': false}),
-      ),
-    );
-    if (response.statusCode != 200) {
-      throw Exception('Failed to send login OTP [HTTP ${response.statusCode}]');
-    }
-  }
-
-  Future<void> verifyAdminLoginOtp({
-    required String phone,
-    required String otp,
-  }) async {
-    final response = await _executeWithTimeout(
-      () => _client.post(
-        Uri.parse('$baseUrl/api/v1/auth/login/verify-otp'),
-        headers: _headers,
-        body: json.encode({'phone': phone.trim(), 'otp': otp.trim()}),
-      ),
-    );
-    if (response.statusCode != 200) {
-      throw Exception('Admin login failed [HTTP ${response.statusCode}]');
-    }
-
-    final decoded = json.decode(response.body) as Map<String, dynamic>;
-    if (decoded['role']?.toString() != 'ROLE_ADMIN') {
-      throw Exception('This account does not have master admin access.');
-    }
-
-    final token = decoded['accessToken']?.toString();
-    if (token == null || token.isEmpty) {
-      throw Exception(
-        'The admin login response did not include an access token.',
-      );
-    }
-    adminAccessToken = token;
-  }
-
-  Future<void> logoutAdmin() async {
-    try {
-      if (adminAccessToken != null) {
-        await _executeWithTimeout(
-          () => _client.post(
-            Uri.parse('$baseUrl/api/v1/auth/logout'),
-            headers: _headers,
-          ),
-        );
-      }
-    } finally {
-      adminAccessToken = null;
-    }
-  }
-
   /// 1. GET /api/restaurants/kpi/dashboard (Platform Master KPIs)
   Future<AdminKpiResponse> fetchAdminDashboardKpis() async {
     final response = await _executeWithTimeout(
-      () => _client.get(
-        Uri.parse('$baseUrl/api/restaurants/kpi/dashboard'),
-        headers: _headers,
-      ),
+      () => _client.get(Uri.parse('$baseUrl/api/restaurants/kpi/dashboard'), headers: _headers),
     );
 
     if (response.statusCode == 200) {
       return AdminKpiResponse.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to load Master KPIs [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to load Master KPIs [HTTP ${response.statusCode}]');
     }
   }
 
   /// 2. GET /api/restaurants/{restaurantId}/kpi
   Future<RestaurantKpiResponse> fetchRestaurantKpi(String restaurantId) async {
     final response = await _executeWithTimeout(
-      () => _client.get(
-        Uri.parse('$baseUrl/api/restaurants/$restaurantId/kpi'),
-        headers: _headers,
-      ),
+      () => _client.get(Uri.parse('$baseUrl/api/restaurants/$restaurantId/kpi'), headers: _headers),
     );
 
     if (response.statusCode == 200) {
       return RestaurantKpiResponse.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to load Restaurant KPIs [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to load Restaurant KPIs [HTTP ${response.statusCode}]');
     }
   }
 
@@ -147,25 +73,17 @@ class ApiService {
   Future<List<City>> fetchCities() async {
     http.Response response;
     try {
-      response = await _client
-          .get(Uri.parse('$baseUrl/api/v1/cities'), headers: _headers)
-          .timeout(requestTimeout);
+      response = await _client.get(Uri.parse('$baseUrl/api/v1/cities'), headers: _headers).timeout(requestTimeout);
       if (response.statusCode != 200) {
-        response = await _client
-            .get(Uri.parse('$baseUrl/api/cities'), headers: _headers)
-            .timeout(requestTimeout);
+        response = await _client.get(Uri.parse('$baseUrl/api/cities'), headers: _headers).timeout(requestTimeout);
       }
     } catch (_) {
-      response = await _executeWithTimeout(
-        () => _client.get(Uri.parse('$baseUrl/api/cities'), headers: _headers),
-      );
+      response = await _executeWithTimeout(() => _client.get(Uri.parse('$baseUrl/api/cities'), headers: _headers));
     }
 
     if (response.statusCode == 200) {
       final decoded = json.decode(response.body);
-      List<dynamic> list = decoded is List
-          ? decoded
-          : (decoded['content'] ?? []);
+      List<dynamic> list = decoded is List ? decoded : (decoded['content'] ?? []);
       return list.map((city) => City.fromJson(city)).toList();
     } else {
       throw Exception('Failed to fetch cities [HTTP ${response.statusCode}]');
@@ -192,22 +110,15 @@ class ApiService {
   /// 5. GET /api/restaurants?cityId={cityId}
   Future<List<Restaurant>> fetchRestaurants(String cityId) async {
     final response = await _executeWithTimeout(
-      () => _client.get(
-        Uri.parse('$baseUrl/api/restaurants?cityId=$cityId'),
-        headers: _headers,
-      ),
+      () => _client.get(Uri.parse('$baseUrl/api/restaurants?cityId=$cityId'), headers: _headers),
     );
 
     if (response.statusCode == 200) {
       final decoded = json.decode(response.body);
-      List<dynamic> list = decoded is List
-          ? decoded
-          : (decoded['content'] ?? []);
+      List<dynamic> list = decoded is List ? decoded : (decoded['content'] ?? []);
       return list.map((r) => Restaurant.fromJson(r)).toList();
     } else {
-      throw Exception(
-        'Failed to fetch restaurants [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to fetch restaurants [HTTP ${response.statusCode}]');
     }
   }
 
@@ -253,9 +164,7 @@ class ApiService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return Restaurant.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to create restaurant [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to create restaurant [HTTP ${response.statusCode}]');
     }
   }
 
@@ -300,23 +209,18 @@ class ApiService {
       return Restaurant.fromJson(json.decode(response.body));
     } else {
       try {
-        final patchResponse = await _client
-            .patch(
-              Uri.parse('$baseUrl/api/restaurants/$id'),
-              headers: _headers,
-              body: json.encode(bodyData),
-            )
-            .timeout(requestTimeout);
+        final patchResponse = await _client.patch(
+          Uri.parse('$baseUrl/api/restaurants/$id'),
+          headers: _headers,
+          body: json.encode(bodyData),
+        ).timeout(requestTimeout);
 
-        if (patchResponse.statusCode == 200 ||
-            patchResponse.statusCode == 201) {
+        if (patchResponse.statusCode == 200 || patchResponse.statusCode == 201) {
           return Restaurant.fromJson(json.decode(patchResponse.body));
         }
       } catch (_) {}
 
-      throw Exception(
-        'Failed to update restaurant [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to update restaurant [HTTP ${response.statusCode}]');
     }
   }
 
@@ -331,8 +235,7 @@ class ApiService {
     final queryParams = <String, String>{
       if (status != null && status.isNotEmpty) 'status': status,
       if (cityId != null && cityId.isNotEmpty) 'cityId': cityId,
-      if (restaurantId != null && restaurantId.isNotEmpty)
-        'restaurantId': restaurantId,
+      if (restaurantId != null && restaurantId.isNotEmpty) 'restaurantId': restaurantId,
       'page': page.toString(),
       'size': size.toString(),
     };
@@ -342,31 +245,23 @@ class ApiService {
 
     http.Response response;
     try {
-      response = await _client
-          .get(uri, headers: _headers)
-          .timeout(requestTimeout);
+      response = await _client.get(uri, headers: _headers).timeout(requestTimeout);
       if (response.statusCode != 200) {
         final fallbackUri = status != null && status.isNotEmpty
             ? Uri.parse('$baseUrl/api/v1/admin/orders?status=$status')
             : Uri.parse('$baseUrl/api/v1/admin/orders');
-        response = await _client
-            .get(fallbackUri, headers: _headers)
-            .timeout(requestTimeout);
+        response = await _client.get(fallbackUri, headers: _headers).timeout(requestTimeout);
       }
     } catch (_) {
       final fallbackUri = status != null && status.isNotEmpty
           ? Uri.parse('$baseUrl/api/v1/admin/orders?status=$status')
           : Uri.parse('$baseUrl/api/v1/admin/orders');
-      response = await _executeWithTimeout(
-        () => _client.get(fallbackUri, headers: _headers),
-      );
+      response = await _executeWithTimeout(() => _client.get(fallbackUri, headers: _headers));
     }
 
     if (response.statusCode == 200) {
       final decoded = json.decode(response.body);
-      List<dynamic> list = decoded is List
-          ? decoded
-          : (decoded['content'] ?? []);
+      List<dynamic> list = decoded is List ? decoded : (decoded['content'] ?? []);
       return list.map((o) => AdminOrder.fromJson(o)).toList();
     } else {
       throw Exception('Failed to fetch orders [HTTP ${response.statusCode}]');
@@ -377,35 +272,18 @@ class ApiService {
   Future<AdminOrder> fetchAdminOrderDetails(String orderId) async {
     http.Response response;
     try {
-      response = await _client
-          .get(
-            Uri.parse('$baseUrl/api/v1/master-admin/orders/$orderId'),
-            headers: _headers,
-          )
-          .timeout(requestTimeout);
+      response = await _client.get(Uri.parse('$baseUrl/api/v1/master-admin/orders/$orderId'), headers: _headers).timeout(requestTimeout);
       if (response.statusCode != 200) {
-        response = await _client
-            .get(
-              Uri.parse('$baseUrl/api/v1/admin/orders/$orderId'),
-              headers: _headers,
-            )
-            .timeout(requestTimeout);
+        response = await _client.get(Uri.parse('$baseUrl/api/v1/admin/orders/$orderId'), headers: _headers).timeout(requestTimeout);
       }
     } catch (_) {
-      response = await _executeWithTimeout(
-        () => _client.get(
-          Uri.parse('$baseUrl/api/v1/admin/orders/$orderId'),
-          headers: _headers,
-        ),
-      );
+      response = await _executeWithTimeout(() => _client.get(Uri.parse('$baseUrl/api/v1/admin/orders/$orderId'), headers: _headers));
     }
 
     if (response.statusCode == 200) {
       return AdminOrder.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to load order details [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to load order details [HTTP ${response.statusCode}]');
     }
   }
 
@@ -418,33 +296,24 @@ class ApiService {
   }) async {
     http.Response response;
     final primaryBody = json.encode({
-      if (deliveryPartnerId != null && deliveryPartnerId.isNotEmpty)
-        'deliveryPartnerId': deliveryPartnerId,
+      if (deliveryPartnerId != null && deliveryPartnerId.isNotEmpty) 'deliveryPartnerId': deliveryPartnerId,
       'deliveryPartnerName': deliveryPartnerName,
       'deliveryPartnerPhone': deliveryPartnerPhone,
     });
 
     try {
-      response = await _client
-          .post(
-            Uri.parse(
-              '$baseUrl/api/v1/master-admin/orders/$orderId/assign-delivery',
-            ),
-            headers: _headers,
-            body: primaryBody,
-          )
-          .timeout(requestTimeout);
+      response = await _client.post(
+        Uri.parse('$baseUrl/api/v1/master-admin/orders/$orderId/assign-delivery'),
+        headers: _headers,
+        body: primaryBody,
+      ).timeout(requestTimeout);
 
       if (response.statusCode != 200 && response.statusCode != 201) {
-        response = await _client
-            .post(
-              Uri.parse(
-                '$baseUrl/api/v1/admin/orders/$orderId/assign-delivery',
-              ),
-              headers: _headers,
-              body: primaryBody,
-            )
-            .timeout(requestTimeout);
+        response = await _client.post(
+          Uri.parse('$baseUrl/api/v1/admin/orders/$orderId/assign-delivery'),
+          headers: _headers,
+          body: primaryBody,
+        ).timeout(requestTimeout);
       }
     } catch (_) {
       response = await _executeWithTimeout(
@@ -459,9 +328,7 @@ class ApiService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return AdminOrder.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to assign delivery partner [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to assign delivery partner [HTTP ${response.statusCode}]');
     }
   }
 
@@ -481,17 +348,12 @@ class ApiService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return AdminOrder.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to override order status [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to override order status [HTTP ${response.statusCode}]');
     }
   }
 
   /// 11. GET /api/v1/master-admin/delivery-partners?available=true&cityId={cityId}
-  Future<List<DeliveryPartner>> fetchDeliveryPartners({
-    String? cityId,
-    bool? availableOnly,
-  }) async {
+  Future<List<DeliveryPartner>> fetchDeliveryPartners({String? cityId, bool? availableOnly}) async {
     final queryParams = <String, String>{};
     if (cityId != null && cityId.isNotEmpty) queryParams['cityId'] = cityId;
     if (availableOnly == true) {
@@ -501,51 +363,34 @@ class ApiService {
 
     http.Response response;
     try {
-      final uri = Uri.parse(
-        '$baseUrl/api/v1/master-admin/delivery-partners',
-      ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      response = await _client
-          .get(uri, headers: _headers)
-          .timeout(requestTimeout);
+      final uri = Uri.parse('$baseUrl/api/v1/master-admin/delivery-partners')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      response = await _client.get(uri, headers: _headers).timeout(requestTimeout);
 
       if (response.statusCode != 200) {
-        final fallbackUri = Uri.parse(
-          '$baseUrl/api/v1/admin/delivery-partners',
-        ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-        response = await _client
-            .get(fallbackUri, headers: _headers)
-            .timeout(requestTimeout);
+        final fallbackUri = Uri.parse('$baseUrl/api/v1/admin/delivery-partners')
+            .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+        response = await _client.get(fallbackUri, headers: _headers).timeout(requestTimeout);
       }
     } catch (_) {
-      final fallbackUri = Uri.parse(
-        '$baseUrl/api/v1/admin/delivery-partners',
-      ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      response = await _executeWithTimeout(
-        () => _client.get(fallbackUri, headers: _headers),
-      );
+      final fallbackUri = Uri.parse('$baseUrl/api/v1/admin/delivery-partners')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      response = await _executeWithTimeout(() => _client.get(fallbackUri, headers: _headers));
     }
 
     if (response.statusCode == 200) {
       final decoded = json.decode(response.body);
-      List<dynamic> list = decoded is List
-          ? decoded
-          : (decoded['content'] ?? []);
+      List<dynamic> list = decoded is List ? decoded : (decoded['content'] ?? []);
       return list.map((dp) => DeliveryPartner.fromJson(dp)).toList();
     } else {
-      throw Exception(
-        'Failed to fetch delivery partners [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to fetch delivery partners [HTTP ${response.statusCode}]');
     }
   }
 
   /// 12. GET /api/v1/admin/restaurant-applications?status={status}
-  Future<List<RestaurantApplication>> fetchRestaurantApplications({
-    String? status,
-  }) async {
+  Future<List<RestaurantApplication>> fetchRestaurantApplications({String? status}) async {
     final uri = status != null && status.isNotEmpty
-        ? Uri.parse(
-            '$baseUrl/api/v1/admin/restaurant-applications?status=$status',
-          )
+        ? Uri.parse('$baseUrl/api/v1/admin/restaurant-applications?status=$status')
         : Uri.parse('$baseUrl/api/v1/admin/restaurant-applications');
 
     final response = await _executeWithTimeout(
@@ -554,14 +399,10 @@ class ApiService {
 
     if (response.statusCode == 200) {
       final decoded = json.decode(response.body);
-      List<dynamic> list = decoded is List
-          ? decoded
-          : (decoded['content'] ?? []);
+      List<dynamic> list = decoded is List ? decoded : (decoded['content'] ?? []);
       return list.map((a) => RestaurantApplication.fromJson(a)).toList();
     } else {
-      throw Exception(
-        'Failed to fetch restaurant applications [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to fetch restaurant applications [HTTP ${response.statusCode}]');
     }
   }
 
@@ -575,9 +416,7 @@ class ApiService {
   }) async {
     final validAppId = applicationId.isNotEmpty
         ? applicationId
-        : (fullApplication?.id.isNotEmpty == true
-              ? fullApplication!.id
-              : 'app_1');
+        : (fullApplication?.id.isNotEmpty == true ? fullApplication!.id : 'app_1');
 
     Future<RestaurantApplication?> tryApprove(String username) async {
       final bodyData = json.encode({
@@ -587,20 +426,15 @@ class ApiService {
         'assignedPassword': assignedPassword,
         'password': assignedPassword,
         'ownerPassword': assignedPassword,
-        'adminNotes':
-            adminNotes ?? 'Verified FSSAI license and storefront image',
+        'adminNotes': adminNotes ?? 'Verified FSSAI license and storefront image',
         'notes': adminNotes ?? 'Verified FSSAI license and storefront image',
       });
 
-      final response = await _client
-          .post(
-            Uri.parse(
-              '$baseUrl/api/v1/admin/restaurant-applications/$validAppId/approve',
-            ),
-            headers: _headers,
-            body: bodyData,
-          )
-          .timeout(requestTimeout);
+      final response = await _client.post(
+        Uri.parse('$baseUrl/api/v1/admin/restaurant-applications/$validAppId/approve'),
+        headers: _headers,
+        body: bodyData,
+      ).timeout(requestTimeout);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return RestaurantApplication.fromJson(json.decode(response.body));
@@ -615,8 +449,7 @@ class ApiService {
     } catch (_) {}
 
     // 2nd Auto-retry with unique username if 1st attempt encountered conflict
-    final uniqueUsername =
-        '${assignedUsername}_${Random().nextInt(8999) + 1000}';
+    final uniqueUsername = '${assignedUsername}_${Random().nextInt(8999) + 1000}';
     try {
       final result = await tryApprove(uniqueUsername);
       if (result != null) return result;
@@ -630,9 +463,7 @@ class ApiService {
           final cities = await fetchCities();
           if (cities.isNotEmpty) {
             final matched = cities.firstWhere(
-              (c) =>
-                  c.name.toLowerCase() ==
-                  fullApplication.cityName.toLowerCase(),
+              (c) => c.name.toLowerCase() == fullApplication.cityName.toLowerCase(),
               orElse: () => cities.first,
             );
             targetCityId = matched.id;
@@ -683,18 +514,16 @@ class ApiService {
     required String applicationId,
     required String rejectionReason,
   }) async {
-    final bodyData = json.encode({'rejectionReason': rejectionReason});
+    final bodyData = json.encode({
+      'rejectionReason': rejectionReason,
+    });
 
     try {
-      final response = await _client
-          .post(
-            Uri.parse(
-              '$baseUrl/api/v1/admin/restaurant-applications/$applicationId/reject',
-            ),
-            headers: _headers,
-            body: bodyData,
-          )
-          .timeout(requestTimeout);
+      final response = await _client.post(
+        Uri.parse('$baseUrl/api/v1/admin/restaurant-applications/$applicationId/reject'),
+        headers: _headers,
+        body: bodyData,
+      ).timeout(requestTimeout);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return RestaurantApplication.fromJson(json.decode(response.body));
@@ -728,11 +557,10 @@ class ApiService {
     required String vehicleNumber,
     required String drivingLicenseNumber,
     required int age,
-    required String upiId,
   }) async {
     final response = await _executeWithTimeout(
       () => _client.post(
-        Uri.parse('$baseUrl/api/v1/master-admin/delivery-partners'),
+        Uri.parse('$baseUrl/api/v1/admin/delivery-partners'),
         headers: _headers,
         body: json.encode({
           'name': name,
@@ -741,7 +569,6 @@ class ApiService {
           'vehicleNumber': vehicleNumber,
           'drivingLicenseNumber': drivingLicenseNumber,
           'age': age,
-          'upiId': upiId.trim(),
         }),
       ),
     );
@@ -749,40 +576,7 @@ class ApiService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return DeliveryPartner.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to create delivery partner [HTTP ${response.statusCode}]',
-      );
-    }
-  }
-
-  Future<void> recordRiderCollectionSettlement({
-    required String partnerId,
-    required double amount,
-    String? referenceNumber,
-    String? notes,
-  }) async {
-    final response = await _executeWithTimeout(
-      () => _client.post(
-        Uri.parse(
-          '$baseUrl/api/v1/master-admin/delivery-partners/$partnerId/collection-settlements',
-        ),
-        headers: _headers,
-        body: json.encode({
-          'amount': amount,
-          if (referenceNumber != null && referenceNumber.trim().isNotEmpty)
-            'referenceNumber': referenceNumber.trim(),
-          if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
-        }),
-      ),
-    );
-
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception(
-        _extractApiErrorMessage(
-          response,
-          'Failed to record rider collection settlement',
-        ),
-      );
+      throw Exception('Failed to create delivery partner [HTTP ${response.statusCode}]');
     }
   }
 
@@ -797,7 +591,7 @@ class ApiService {
   }) async {
     final response = await _executeWithTimeout(
       () => _client.put(
-        Uri.parse('$baseUrl/api/v1/master-admin/delivery-partners/$partnerId'),
+        Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$partnerId'),
         headers: _headers,
         body: json.encode({
           'name': name,
@@ -812,9 +606,7 @@ class ApiService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return DeliveryPartner.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to update delivery partner [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to update delivery partner [HTTP ${response.statusCode}]');
     }
   }
 
@@ -822,15 +614,13 @@ class ApiService {
   Future<void> deleteDeliveryPartner(String partnerId) async {
     final response = await _executeWithTimeout(
       () => _client.delete(
-        Uri.parse('$baseUrl/api/v1/master-admin/delivery-partners/$partnerId'),
+        Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$partnerId'),
         headers: _headers,
       ),
     );
 
     if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception(
-        'Failed to delete delivery partner [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to delete delivery partner [HTTP ${response.statusCode}]');
     }
   }
 
@@ -838,9 +628,7 @@ class ApiService {
   Stream<String> connectAdminSseStream() async* {
     final request = http.Request(
       'GET',
-      Uri.parse(
-        '$baseUrl/api/v1/notifications/stream?recipientType=ADMIN&recipientId=MASTER_ADMIN',
-      ),
+      Uri.parse('$baseUrl/api/v1/notifications/stream?recipientType=ADMIN&recipientId=MASTER_ADMIN'),
     );
     request.headers.addAll({
       'Accept': 'text/event-stream',
@@ -850,10 +638,7 @@ class ApiService {
     try {
       final response = await _client.send(request);
       if (response.statusCode == 200) {
-        await for (final line
-            in response.stream
-                .transform(utf8.decoder)
-                .transform(const LineSplitter())) {
+        await for (final line in response.stream.transform(utf8.decoder).transform(const LineSplitter())) {
           if (line.startsWith('data:')) {
             final data = line.substring(5).trim();
             if (data.isNotEmpty) {
@@ -870,10 +655,7 @@ class ApiService {
   /// 19. GET /api/v1/admin/pricing-config
   Future<PricingConfig> fetchPricingConfig() async {
     final response = await _executeWithTimeout(
-      () => _client.get(
-        Uri.parse('$baseUrl/api/v1/admin/pricing-config'),
-        headers: _headers,
-      ),
+      () => _client.get(Uri.parse('$baseUrl/api/v1/admin/pricing-config'), headers: _headers),
     );
 
     if (response.statusCode == 200) {
@@ -889,22 +671,18 @@ class ApiService {
 
     http.Response response;
     try {
-      response = await _client
-          .put(
-            Uri.parse('$baseUrl/api/v1/admin/pricing-config'),
-            headers: _headers,
-            body: bodyData,
-          )
-          .timeout(requestTimeout);
+      response = await _client.put(
+        Uri.parse('$baseUrl/api/v1/admin/pricing-config'),
+        headers: _headers,
+        body: bodyData,
+      ).timeout(requestTimeout);
 
       if (response.statusCode != 200 && response.statusCode != 201) {
-        response = await _client
-            .post(
-              Uri.parse('$baseUrl/api/v1/admin/pricing-config'),
-              headers: _headers,
-              body: bodyData,
-            )
-            .timeout(requestTimeout);
+        response = await _client.post(
+          Uri.parse('$baseUrl/api/v1/admin/pricing-config'),
+          headers: _headers,
+          body: bodyData,
+        ).timeout(requestTimeout);
       }
     } catch (_) {
       response = await _executeWithTimeout(
@@ -933,8 +711,7 @@ class ApiService {
   }) async {
     final queryParams = <String, String>{
       if (cityId != null && cityId.isNotEmpty) 'cityId': cityId,
-      if (restaurantId != null && restaurantId.isNotEmpty)
-        'restaurantId': restaurantId,
+      if (restaurantId != null && restaurantId.isNotEmpty) 'restaurantId': restaurantId,
       if (status != null && status.isNotEmpty) 'status': status,
       if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
       if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
@@ -948,13 +725,9 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return AdminAllHotelsAccountingResponse.fromJson(
-        json.decode(response.body),
-      );
+      return AdminAllHotelsAccountingResponse.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to load accounting summary [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to load accounting summary [HTTP ${response.statusCode}]');
     }
   }
 
@@ -975,9 +748,8 @@ class ApiService {
       'size': size.toString(),
     };
 
-    final uri = Uri.parse(
-      '$baseUrl/api/v1/admin/restaurants/$restaurantId/orders',
-    ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+    final uri = Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/orders')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
 
     final response = await _executeWithTimeout(
       () => _client.get(uri, headers: _headers),
@@ -986,9 +758,7 @@ class ApiService {
     if (response.statusCode == 200) {
       return AdminHotelAccountingResponse.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to load hotel accounting orders [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to load hotel accounting orders [HTTP ${response.statusCode}]');
     }
   }
 
@@ -1044,13 +814,9 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return AdminAllRidersAccountingResponse.fromJson(
-        json.decode(response.body),
-      );
+      return AdminAllRidersAccountingResponse.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to load riders accounting [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to load riders accounting [HTTP ${response.statusCode}]');
     }
   }
 
@@ -1076,36 +842,25 @@ class ApiService {
     final validPartnerId = partnerId.isNotEmpty ? partnerId : 'rider';
 
     try {
-      final uri = Uri.parse(
-        '$baseUrl/api/v1/admin/delivery-partners/$validPartnerId/accounting',
-      ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      response = await _client
-          .get(uri, headers: _headers)
-          .timeout(requestTimeout);
+      final uri = Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$validPartnerId/accounting')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      response = await _client.get(uri, headers: _headers).timeout(requestTimeout);
 
       if (response.statusCode != 200 && phone != null && phone.isNotEmpty) {
-        final phoneUri = Uri.parse(
-          '$baseUrl/api/v1/admin/accounting/riders/by-phone?phone=$phone',
-        ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-        response = await _client
-            .get(phoneUri, headers: _headers)
-            .timeout(requestTimeout);
+        final phoneUri = Uri.parse('$baseUrl/api/v1/admin/accounting/riders/by-phone?phone=$phone')
+            .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+        response = await _client.get(phoneUri, headers: _headers).timeout(requestTimeout);
       }
     } catch (_) {
-      final uri = Uri.parse(
-        '$baseUrl/api/v1/admin/delivery-partners/$validPartnerId/accounting',
-      ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      response = await _executeWithTimeout(
-        () => _client.get(uri, headers: _headers),
-      );
+      final uri = Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$validPartnerId/accounting')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      response = await _executeWithTimeout(() => _client.get(uri, headers: _headers));
     }
 
     if (response.statusCode == 200) {
       return AdminRiderAccountingResponse.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to load rider detail accounting [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to load rider detail accounting [HTTP ${response.statusCode}]');
     }
   }
 
@@ -1120,8 +875,7 @@ class ApiService {
     final bodyData = json.encode({
       'amount': amount,
       'paymentMode': paymentMode,
-      if (referenceNumber != null && referenceNumber.isNotEmpty)
-        'referenceNumber': referenceNumber,
+      if (referenceNumber != null && referenceNumber.isNotEmpty) 'referenceNumber': referenceNumber,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     });
 
@@ -1140,9 +894,7 @@ class ApiService {
       }
       return RiderPayoutDto.fromJson(decoded);
     } else {
-      throw Exception(
-        'Failed to record rider payout [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to record rider payout [HTTP ${response.statusCode}]');
     }
   }
 
@@ -1153,17 +905,13 @@ class ApiService {
   }) async {
     final response = await _executeWithTimeout(
       () => _client.delete(
-        Uri.parse(
-          '$baseUrl/api/v1/admin/delivery-partners/$partnerId/payouts/$payoutId',
-        ),
+        Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$partnerId/payouts/$payoutId'),
         headers: _headers,
       ),
     );
 
     if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception(
-        'Failed to delete payout record [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to delete payout record [HTTP ${response.statusCode}]');
     }
   }
 
@@ -1180,13 +928,11 @@ class ApiService {
     });
 
     try {
-      await _client
-          .post(
-            Uri.parse('$baseUrl/api/v1/notifications/fcm-token'),
-            headers: _headers,
-            body: bodyData,
-          )
-          .timeout(requestTimeout);
+      await _client.post(
+        Uri.parse('$baseUrl/api/v1/notifications/fcm-token'),
+        headers: _headers,
+        body: bodyData,
+      ).timeout(requestTimeout);
     } catch (e) {
       debugPrint('FCM Token registration error: $e');
     }
@@ -1195,47 +941,32 @@ class ApiService {
   /// 28. DELETE /api/v1/notifications/fcm-token?fcmToken={fcmToken}
   Future<void> unregisterFcmToken(String fcmToken) async {
     try {
-      await _client
-          .delete(
-            Uri.parse(
-              '$baseUrl/api/v1/notifications/fcm-token?fcmToken=$fcmToken',
-            ),
-            headers: _headers,
-          )
-          .timeout(requestTimeout);
+      await _client.delete(
+        Uri.parse('$baseUrl/api/v1/notifications/fcm-token?fcmToken=$fcmToken'),
+        headers: _headers,
+      ).timeout(requestTimeout);
     } catch (_) {}
   }
 
   /// 29. GET /api/v1/notifications/unread-count?recipientType=ADMIN&recipientId=MASTER_ADMIN
   Future<int> fetchNotificationUnreadCount() async {
     try {
-      final response = await _client
-          .get(
-            Uri.parse(
-              '$baseUrl/api/v1/notifications/unread-count?recipientType=ADMIN&recipientId=MASTER_ADMIN',
-            ),
-            headers: _headers,
-          )
-          .timeout(requestTimeout);
+      final response = await _client.get(
+        Uri.parse('$baseUrl/api/v1/notifications/unread-count?recipientType=ADMIN&recipientId=MASTER_ADMIN'),
+        headers: _headers,
+      ).timeout(requestTimeout);
 
       if (response.statusCode == 200) {
         final decoded = json.decode(response.body);
-        return (decoded['unreadCount'] as num?)?.toInt() ??
-            (decoded['count'] as num?)?.toInt() ??
-            0;
+        return (decoded['unreadCount'] as num?)?.toInt() ?? (decoded['count'] as num?)?.toInt() ?? 0;
       }
     } catch (_) {}
     return 0;
   }
 
   /// 30. GET /api/v1/notifications?recipientType=ADMIN&recipientId=MASTER_ADMIN&page=0&size=30
-  Future<List<AppNotification>> fetchNotifications({
-    int page = 0,
-    int size = 30,
-  }) async {
-    final uri = Uri.parse(
-      '$baseUrl/api/v1/notifications?recipientType=ADMIN&recipientId=MASTER_ADMIN&page=$page&size=$size',
-    );
+  Future<List<AppNotification>> fetchNotifications({int page = 0, int size = 30}) async {
+    final uri = Uri.parse('$baseUrl/api/v1/notifications?recipientType=ADMIN&recipientId=MASTER_ADMIN&page=$page&size=$size');
 
     final response = await _executeWithTimeout(
       () => _client.get(uri, headers: _headers),
@@ -1243,40 +974,30 @@ class ApiService {
 
     if (response.statusCode == 200) {
       final decoded = json.decode(response.body);
-      List<dynamic> list = decoded is List
-          ? decoded
-          : (decoded['content'] ?? []);
+      List<dynamic> list = decoded is List ? decoded : (decoded['content'] ?? []);
       return list.map((n) => AppNotification.fromJson(n)).toList();
     } else {
-      throw Exception(
-        'Failed to fetch notifications [HTTP ${response.statusCode}]',
-      );
+      throw Exception('Failed to fetch notifications [HTTP ${response.statusCode}]');
     }
   }
 
   /// 31. PATCH /api/v1/notifications/{id}/read
   Future<void> markNotificationRead(String notificationId) async {
     try {
-      await _client
-          .patch(
-            Uri.parse('$baseUrl/api/v1/notifications/$notificationId/read'),
-            headers: _headers,
-          )
-          .timeout(requestTimeout);
+      await _client.patch(
+        Uri.parse('$baseUrl/api/v1/notifications/$notificationId/read'),
+        headers: _headers,
+      ).timeout(requestTimeout);
     } catch (_) {}
   }
 
   /// 32. PATCH /api/v1/notifications/mark-all-read?recipientType=ADMIN&recipientId=MASTER_ADMIN
   Future<void> markAllNotificationsRead() async {
     try {
-      await _client
-          .patch(
-            Uri.parse(
-              '$baseUrl/api/v1/notifications/mark-all-read?recipientType=ADMIN&recipientId=MASTER_ADMIN',
-            ),
-            headers: _headers,
-          )
-          .timeout(requestTimeout);
+      await _client.patch(
+        Uri.parse('$baseUrl/api/v1/notifications/mark-all-read?recipientType=ADMIN&recipientId=MASTER_ADMIN'),
+        headers: _headers,
+      ).timeout(requestTimeout);
     } catch (_) {}
   }
 
@@ -1284,8 +1005,7 @@ class ApiService {
     try {
       final decoded = json.decode(response.body);
       if (decoded is Map<String, dynamic>) {
-        final msg =
-            decoded['message']?.toString() ?? decoded['error']?.toString();
+        final msg = decoded['message']?.toString() ?? decoded['error']?.toString();
         if (msg != null && msg.trim().isNotEmpty) {
           return msg.trim();
         }
@@ -1295,14 +1015,10 @@ class ApiService {
   }
 
   /// 33. GET /api/restaurants/{restaurantId}/credentials
-  Future<RestaurantCredentials> fetchRestaurantCredentials(
-    String restaurantId,
-  ) async {
+  Future<RestaurantCredentials> fetchRestaurantCredentials(String restaurantId) async {
     http.Response response = await _executeWithTimeout(
       () => _client.get(
-        Uri.parse(
-          '$baseUrl/api/v1/admin/restaurants/$restaurantId/credentials',
-        ),
+        Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/credentials'),
         headers: _headers,
       ),
     );
@@ -1317,16 +1033,9 @@ class ApiService {
     }
 
     if (response.statusCode == 200) {
-      return RestaurantCredentials.fromJson(
-        json.decode(response.body) as Map<String, dynamic>,
-      );
+      return RestaurantCredentials.fromJson(json.decode(response.body) as Map<String, dynamic>);
     } else {
-      throw Exception(
-        _extractApiErrorMessage(
-          response,
-          'Failed to load restaurant credentials',
-        ),
-      );
+      throw Exception(_extractApiErrorMessage(response, 'Failed to load restaurant credentials'));
     }
   }
 
@@ -1355,9 +1064,7 @@ class ApiService {
 
     http.Response response = await _executeWithTimeout(
       () => _client.put(
-        Uri.parse(
-          '$baseUrl/api/v1/admin/restaurants/$restaurantId/credentials',
-        ),
+        Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/credentials'),
         headers: _headers,
         body: bodyData,
       ),
@@ -1374,13 +1081,9 @@ class ApiService {
     }
 
     if (response.statusCode == 200 || response.statusCode == 201) {
-      return RestaurantCredentials.fromJson(
-        json.decode(response.body) as Map<String, dynamic>,
-      );
+      return RestaurantCredentials.fromJson(json.decode(response.body) as Map<String, dynamic>);
     } else {
-      throw Exception(
-        _extractApiErrorMessage(response, 'Failed to update credentials'),
-      );
+      throw Exception(_extractApiErrorMessage(response, 'Failed to update credentials'));
     }
   }
 
@@ -1401,17 +1104,14 @@ class ApiService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = json.decode(response.body);
         if (decoded is Map<String, dynamic>) {
-          final uploaded =
-              decoded['fullUrl'] ?? decoded['url'] ?? decoded['imageUrl'];
+          final uploaded = decoded['fullUrl'] ?? decoded['url'] ?? decoded['imageUrl'];
           if (uploaded != null && uploaded.toString().isNotEmpty) {
             return uploaded.toString();
           }
         }
         throw Exception('Server did not return an image URL.');
       } else {
-        throw Exception(
-          _extractApiErrorMessage(response, 'Failed to upload image'),
-        );
+        throw Exception(_extractApiErrorMessage(response, 'Failed to upload image'));
       }
     } on TimeoutException {
       throw Exception('Image upload timed out (45s).');
@@ -1439,8 +1139,7 @@ class ApiService {
       'amount': amount,
       'paymentMode': paymentMode,
       if (billNumber != null && billNumber.isNotEmpty) 'billNumber': billNumber,
-      if (referenceNumber != null && referenceNumber.isNotEmpty)
-        'referenceNumber': referenceNumber,
+      if (referenceNumber != null && referenceNumber.isNotEmpty) 'referenceNumber': referenceNumber,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
       if (periodFrom != null && periodFrom.isNotEmpty) 'periodFrom': periodFrom,
       if (periodTo != null && periodTo.isNotEmpty) 'periodTo': periodTo,
@@ -1459,16 +1158,9 @@ class ApiService {
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {
-      return HotelPayoutActionResponse.fromJson(
-        json.decode(response.body) as Map<String, dynamic>,
-      );
+      return HotelPayoutActionResponse.fromJson(json.decode(response.body) as Map<String, dynamic>);
     } else {
-      throw Exception(
-        _extractApiErrorMessage(
-          response,
-          'Failed to generate and save hotel payout bill',
-        ),
-      );
+      throw Exception(_extractApiErrorMessage(response, 'Failed to generate and save hotel payout bill'));
     }
   }
 
@@ -1482,22 +1174,15 @@ class ApiService {
       if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
       if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
     };
-    final uri = Uri.parse(
-      '$baseUrl/api/v1/admin/restaurants/$restaurantId/payouts',
-    ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+    final uri = Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/payouts')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
 
-    final response = await _executeWithTimeout(
-      () => _client.get(uri, headers: _headers),
-    );
+    final response = await _executeWithTimeout(() => _client.get(uri, headers: _headers));
     if (response.statusCode == 200) {
       final list = json.decode(response.body) as List<dynamic>;
-      return list
-          .map((item) => HotelPayoutDto.fromJson(item as Map<String, dynamic>))
-          .toList();
+      return list.map((item) => HotelPayoutDto.fromJson(item as Map<String, dynamic>)).toList();
     } else {
-      throw Exception(
-        _extractApiErrorMessage(response, 'Failed to load hotel payout bills'),
-      );
+      throw Exception(_extractApiErrorMessage(response, 'Failed to load hotel payout bills'));
     }
   }
 
@@ -1508,16 +1193,12 @@ class ApiService {
   }) async {
     final response = await _executeWithTimeout(
       () => _client.delete(
-        Uri.parse(
-          '$baseUrl/api/v1/admin/restaurants/$restaurantId/payouts/$payoutId',
-        ),
+        Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/payouts/$payoutId'),
         headers: _headers,
       ),
     );
     if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception(
-        _extractApiErrorMessage(response, 'Failed to delete hotel payout bill'),
-      );
+      throw Exception(_extractApiErrorMessage(response, 'Failed to delete hotel payout bill'));
     }
   }
 }
