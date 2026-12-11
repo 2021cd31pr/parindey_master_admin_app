@@ -1,5 +1,7 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+
 import '../models/city.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -17,7 +19,8 @@ class AddDeliveryPartnerDialog extends StatefulWidget {
   });
 
   @override
-  State<AddDeliveryPartnerDialog> createState() => _AddDeliveryPartnerDialogState();
+  State<AddDeliveryPartnerDialog> createState() =>
+      _AddDeliveryPartnerDialogState();
 }
 
 class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
@@ -27,6 +30,7 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
 
   String _name = '';
   String _phone = '';
+  String _upiId = '';
   String? _selectedCityId;
   String _vehicleNumber = '';
   String _drivingLicenseNumber = '';
@@ -37,7 +41,8 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
   void initState() {
     super.initState();
     if (widget.cities.isNotEmpty) {
-      if (widget.initialCityId != null && widget.cities.any((c) => c.id == widget.initialCityId)) {
+      if (widget.initialCityId != null &&
+          widget.cities.any((c) => c.id == widget.initialCityId)) {
         _selectedCityId = widget.initialCityId;
       } else {
         _selectedCityId = widget.cities.first.id;
@@ -70,6 +75,7 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
           vehicleNumber: _vehicleNumber,
           drivingLicenseNumber: _drivingLicenseNumber,
           age: _age,
+          upiId: _upiId,
         );
 
         if (mounted) {
@@ -77,7 +83,9 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
           widget.onPartnerCreated();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Delivery Partner "$_name" registered successfully!'),
+              content: Text(
+                'Delivery Partner "$_name" registered successfully!',
+              ),
               backgroundColor: AppTheme.successText,
             ),
           );
@@ -121,7 +129,11 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                       const Expanded(
                         child: Row(
                           children: [
-                            Icon(Icons.two_wheeler, color: AppTheme.primaryAccent, size: 22),
+                            Icon(
+                              Icons.two_wheeler,
+                              color: AppTheme.primaryAccent,
+                              size: 22,
+                            ),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -138,8 +150,14 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: AppTheme.textSecondary, size: 20),
-                        onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                        icon: const Icon(
+                          Icons.close,
+                          color: AppTheme.textSecondary,
+                          size: 20,
+                        ),
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(),
                       ),
                     ],
                   ),
@@ -150,14 +168,32 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                     decoration: InputDecoration(
                       labelText: 'Full Name*',
                       hintText: 'e.g. Amit Kumar',
-                      prefixIcon: const Icon(Icons.person_outline, size: 18, color: AppTheme.textSecondary),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      prefixIcon: const Icon(
+                        Icons.person_outline,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
                     ),
-                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+                    buildCounter: (
+                      context, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => null,
                     validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Full name is required';
-                      if (v.trim().length < 2) return 'Must be at least 2 characters';
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Full name is required';
+                      }
+                      if (v.trim().length < 2) {
+                        return 'Must be at least 2 characters';
+                      }
                       return null;
                     },
                     onSaved: (v) => _name = v!.trim(),
@@ -169,18 +205,68 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                     decoration: InputDecoration(
                       labelText: 'Mobile Phone Number*',
                       hintText: '9811223344',
-                      prefixIcon: const Icon(Icons.phone_outlined, size: 18, color: AppTheme.textSecondary),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      prefixIcon: const Icon(
+                        Icons.phone_outlined,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
                     ),
                     keyboardType: TextInputType.phone,
-                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+                    buildCounter: (
+                      context, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => null,
                     validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Phone number is required';
-                      if (v.trim().length < 10) return 'Must be at least 10 digits';
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Phone number is required';
+                      }
+                      if (v.trim().length < 10) {
+                        return 'Must be at least 10 digits';
+                      }
                       return null;
                     },
                     onSaved: (v) => _phone = v!.trim(),
+                  ),
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    decoration: InputDecoration(
+                      labelText: 'UPI ID*',
+                      hintText: 'rider@upi',
+                      prefixIcon: const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                    ),
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (v) {
+                      final value = v?.trim() ?? '';
+                      if (value.isEmpty) return 'UPI ID is required';
+                      if (!RegExp(
+                        r'^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,50}$',
+                      ).hasMatch(value)) {
+                        return 'Enter a valid UPI ID';
+                      }
+                      return null;
+                    },
+                    onSaved: (v) => _upiId = v!.trim(),
                   ),
                   const SizedBox(height: 12),
 
@@ -189,17 +275,31 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                     initialValue: _selectedCityId,
                     decoration: InputDecoration(
                       labelText: 'Assigned Operating City*',
-                      prefixIcon: const Icon(Icons.location_city, size: 18, color: AppTheme.textSecondary),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      prefixIcon: const Icon(
+                        Icons.location_city,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
                     ),
                     items: widget.cities.map((city) {
                       return DropdownMenuItem<String>(
                         value: city.id,
-                        child: Text(city.name, style: const TextStyle(fontSize: 13)),
+                        child: Text(
+                          city.name,
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       );
                     }).toList(),
-                    validator: (v) => v == null || v.isEmpty ? 'Operating city is required' : null,
+                    validator: (v) => v == null || v.isEmpty
+                        ? 'Operating city is required'
+                        : null,
                     onChanged: (v) => setState(() => _selectedCityId = v),
                   ),
                   const SizedBox(height: 12),
@@ -212,15 +312,28 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                           decoration: InputDecoration(
                             labelText: 'Vehicle Number*',
                             hintText: 'MP09AB1234',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                           ),
-                          buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+                          buildCounter: (
+                            context, {
+                            required currentLength,
+                            required isFocused,
+                            maxLength,
+                          }) => null,
                           validator: (v) {
-                            if (v == null || v.trim().isEmpty) return 'Vehicle number required';
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Vehicle number required';
+                            }
                             return null;
                           },
-                          onSaved: (v) => _vehicleNumber = v!.trim().toUpperCase(),
+                          onSaved: (v) =>
+                              _vehicleNumber = v!.trim().toUpperCase(),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -229,15 +342,28 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                           decoration: InputDecoration(
                             labelText: 'DL Number*',
                             hintText: 'DL092021001234',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                           ),
-                          buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+                          buildCounter: (
+                            context, {
+                            required currentLength,
+                            required isFocused,
+                            maxLength,
+                          }) => null,
                           validator: (v) {
-                            if (v == null || v.trim().isEmpty) return 'DL number required';
+                            if (v == null || v.trim().isEmpty) {
+                              return 'DL number required';
+                            }
                             return null;
                           },
-                          onSaved: (v) => _drivingLicenseNumber = v!.trim().toUpperCase(),
+                          onSaved: (v) =>
+                              _drivingLicenseNumber = v!.trim().toUpperCase(),
                         ),
                       ),
                     ],
@@ -250,12 +376,26 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                     decoration: InputDecoration(
                       labelText: 'Age (Min 18)*',
                       hintText: '24',
-                      prefixIcon: const Icon(Icons.cake_outlined, size: 18, color: AppTheme.textSecondary),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      prefixIcon: const Icon(
+                        Icons.cake_outlined,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
                     ),
                     keyboardType: TextInputType.number,
-                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+                    buildCounter: (
+                      context, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => null,
                     validator: (v) {
                       final val = int.tryParse(v ?? '');
                       if (val == null || val < 18) return 'Age must be 18+';
@@ -273,10 +413,17 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.textSecondary,
                           side: const BorderSide(color: AppTheme.borderLight),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
-                        onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(),
                         child: const Text('Cancel'),
                       ),
                       const SizedBox(width: 8),
@@ -286,20 +433,31 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                             backgroundColor: AppTheme.primaryAccent,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                           onPressed: _isSubmitting ? null : _submit,
                           icon: _isSubmitting
                               ? const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
                                 )
                               : const Icon(Icons.two_wheeler, size: 16),
                           label: const Text(
                             'Submit & Register',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),

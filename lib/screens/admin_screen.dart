@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/admin_kpi_response.dart';
 import '../models/city.dart';
 import '../models/restaurant.dart';
@@ -37,7 +38,9 @@ class _NavSection {
 }
 
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key});
+  final VoidCallback onLogout;
+
+  const AdminScreen({super.key, required this.onLogout});
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -47,15 +50,60 @@ class _AdminScreenState extends State<AdminScreen> {
   final ApiService _apiService = ApiService();
 
   static const List<_NavSection> _sections = [
-    _NavSection(key: 'overview', label: 'Overview & Cities', icon: Icons.dashboard_rounded, accent: AppTheme.primaryAccent),
-    _NavSection(key: 'dispatch', label: 'Live Order Dispatch', icon: Icons.delivery_dining, accent: AppTheme.warningText),
-    _NavSection(key: 'riders', label: 'Delivery Partners', icon: Icons.two_wheeler, accent: AppTheme.secondaryAccent),
-    _NavSection(key: 'rider_hisab', label: 'Rider Hisab & Payouts', icon: Icons.payments, accent: AppTheme.successText),
-    _NavSection(key: 'hotel_hisab', label: 'Hotel Hisab', icon: Icons.account_balance_wallet, accent: AppTheme.infoText),
-    _NavSection(key: 'analytics', label: 'Platform Analytics', icon: Icons.analytics, accent: AppTheme.purpleText),
-    _NavSection(key: 'pricing', label: 'Pricing & Coupons', icon: Icons.settings_suggest, accent: AppTheme.primaryAccent),
-    _NavSection(key: 'approvals', label: 'Shop Approvals', icon: Icons.storefront, accent: AppTheme.successText),
-    _NavSection(key: 'alerts', label: 'Notifications', icon: Icons.notifications_active, accent: AppTheme.secondaryAccent),
+    _NavSection(
+      key: 'overview',
+      label: 'Overview & Cities',
+      icon: Icons.dashboard_rounded,
+      accent: AppTheme.primaryAccent,
+    ),
+    _NavSection(
+      key: 'dispatch',
+      label: 'Live Order Dispatch',
+      icon: Icons.delivery_dining,
+      accent: AppTheme.warningText,
+    ),
+    _NavSection(
+      key: 'riders',
+      label: 'Delivery Partners',
+      icon: Icons.two_wheeler,
+      accent: AppTheme.secondaryAccent,
+    ),
+    _NavSection(
+      key: 'rider_hisab',
+      label: 'Rider Hisab & Payouts',
+      icon: Icons.payments,
+      accent: AppTheme.successText,
+    ),
+    _NavSection(
+      key: 'hotel_hisab',
+      label: 'Hotel Hisab',
+      icon: Icons.account_balance_wallet,
+      accent: AppTheme.infoText,
+    ),
+    _NavSection(
+      key: 'analytics',
+      label: 'Platform Analytics',
+      icon: Icons.analytics,
+      accent: AppTheme.purpleText,
+    ),
+    _NavSection(
+      key: 'pricing',
+      label: 'Pricing & Coupons',
+      icon: Icons.settings_suggest,
+      accent: AppTheme.primaryAccent,
+    ),
+    _NavSection(
+      key: 'approvals',
+      label: 'Shop Approvals',
+      icon: Icons.storefront,
+      accent: AppTheme.successText,
+    ),
+    _NavSection(
+      key: 'alerts',
+      label: 'Notifications',
+      icon: Icons.notifications_active,
+      accent: AppTheme.secondaryAccent,
+    ),
   ];
 
   int _selectedIndex = 0;
@@ -94,22 +142,22 @@ class _AdminScreenState extends State<AdminScreen> {
       final results = await Future.wait([
         _apiService.fetchCities(),
         _apiService.fetchAdminDashboardKpis().catchError(
-              (_) => AdminKpiResponse(
-                dailySales: 0,
-                weeklySales: 0,
-                monthlySales: 0,
-                totalRevenue: 0,
-                totalCities: 0,
-                totalRestaurants: 0,
-                activeRestaurants: 0,
-                averagePlatformRating: 0,
-                totalRatingsCount: 0,
-                openComplaintsCount: 0,
-                topDishes: [],
-                recentComplaints: [],
-                recentReviews: [],
-              ),
-            ),
+          (_) => AdminKpiResponse(
+            dailySales: 0,
+            weeklySales: 0,
+            monthlySales: 0,
+            totalRevenue: 0,
+            totalCities: 0,
+            totalRestaurants: 0,
+            activeRestaurants: 0,
+            averagePlatformRating: 0,
+            totalRatingsCount: 0,
+            openComplaintsCount: 0,
+            topDishes: [],
+            recentComplaints: [],
+            recentReviews: [],
+          ),
+        ),
       ]);
 
       final citiesResult = results[0] as List<City>;
@@ -119,7 +167,8 @@ class _AdminScreenState extends State<AdminScreen> {
       String? nextCityId = _selectedCityId;
 
       if (citiesResult.isNotEmpty) {
-        if (nextCityId == null || !citiesResult.any((c) => c.id == nextCityId)) {
+        if (nextCityId == null ||
+            !citiesResult.any((c) => c.id == nextCityId)) {
           nextCityId = citiesResult.first.id;
         }
         restaurantsResult = await _apiService.fetchRestaurants(nextCityId);
@@ -236,23 +285,29 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Widget _buildOverviewWorkspace() {
     final totalRest = _kpis?.totalRestaurants ?? _restaurants.length;
-    final activeRest = _kpis?.activeRestaurants ?? _restaurants.where((r) => r.active).length;
+    final activeRest =
+        _kpis?.activeRestaurants ?? _restaurants.where((r) => r.active).length;
     final inactiveRest = (totalRest - activeRest).clamp(0, totalRest);
 
     final filteredRestaurants = _restaurants.where((r) {
       if (_searchQuery.trim().isEmpty) return true;
       final q = _searchQuery.toLowerCase();
-      return r.name.toLowerCase().contains(q) || r.address.toLowerCase().contains(q);
+      return r.name.toLowerCase().contains(q) ||
+          r.address.toLowerCase().contains(q);
     }).toList();
 
     return Column(
       children: [
-        TopSyncProgressBar(active: _isRefreshing, label: 'Refreshing real-time dashboard & KPI graphs...'),
+        TopSyncProgressBar(
+          active: _isRefreshing,
+          label: 'Refreshing real-time dashboard & KPI graphs...',
+        ),
         Expanded(
           child: _isLoading && _cities.isEmpty
               ? const DarkPulseLoader(
                   message: 'Loading Parindey Master Control Center...',
-                  subMessage: 'Fetching live sales, cities, restaurants & KPI graphs',
+                  subMessage:
+                      'Fetching live sales, cities, restaurants & KPI graphs',
                 )
               : RefreshIndicator(
                   color: AppTheme.secondaryAccent,
@@ -268,13 +323,26 @@ class _AdminScreenState extends State<AdminScreen> {
                             GlassContainer(
                               borderRadius: 12,
                               color: AppTheme.errorBg,
-                              borderColor: AppTheme.errorText.withValues(alpha: 0.4),
+                              borderColor: AppTheme.errorText.withValues(
+                                alpha: 0.4,
+                              ),
                               margin: const EdgeInsets.only(bottom: 12),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.error_outline, color: AppTheme.errorText),
+                                  const Icon(
+                                    Icons.error_outline,
+                                    color: AppTheme.errorText,
+                                  ),
                                   const SizedBox(width: 8),
-                                  Expanded(child: Text('Backend Issue: $_errorMessage', style: const TextStyle(color: AppTheme.errorText, fontSize: 12))),
+                                  Expanded(
+                                    child: Text(
+                                      'Backend Issue: $_errorMessage',
+                                      style: const TextStyle(
+                                        color: AppTheme.errorText,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -287,45 +355,76 @@ class _AdminScreenState extends State<AdminScreen> {
                               subtitle: 'Daily, Weekly, Monthly & Total Platform Revenue (\u20B9)',
                               animationSeed: _animSeed,
                               chartHeight: 165,
-                              badgeText: '${_kpis?.totalCities ?? _cities.length} Cities',
+                              badgeText:
+                                  '${_kpis?.totalCities ?? _cities.length} Cities',
                               items: [
                                 GraphBarItem(
                                   label: 'Daily',
                                   value: _kpis?.dailySales ?? 0,
-                                  displayValue: '\u20B9${(_kpis?.dailySales ?? 0).toStringAsFixed(0)}',
+                                  displayValue:
+                                      '\u20B9${(_kpis?.dailySales ?? 0).toStringAsFixed(0)}',
                                   color: AppTheme.primaryAccent,
                                 ),
                                 GraphBarItem(
                                   label: 'Weekly',
                                   value: _kpis?.weeklySales ?? 0,
-                                  displayValue: '\u20B9${(_kpis?.weeklySales ?? 0).toStringAsFixed(0)}',
+                                  displayValue:
+                                      '\u20B9${(_kpis?.weeklySales ?? 0).toStringAsFixed(0)}',
                                   color: AppTheme.successText,
                                 ),
                                 GraphBarItem(
                                   label: 'Monthly',
                                   value: _kpis?.monthlySales ?? 0,
-                                  displayValue: '\u20B9${(_kpis?.monthlySales ?? 0).toStringAsFixed(0)}',
+                                  displayValue:
+                                      '\u20B9${(_kpis?.monthlySales ?? 0).toStringAsFixed(0)}',
                                   color: AppTheme.warningText,
                                 ),
                                 GraphBarItem(
                                   label: 'Total Rev',
                                   value: _kpis?.totalRevenue ?? 0,
-                                  displayValue: '\u20B9${(_kpis?.totalRevenue ?? 0).toStringAsFixed(0)}',
+                                  displayValue:
+                                      '\u20B9${(_kpis?.totalRevenue ?? 0).toStringAsFixed(0)}',
                                   color: AppTheme.secondaryAccent,
                                 ),
                               ],
                             ),
                             right: AnimatedDonutKpiGraph(
                               title: 'Network Health & Rating',
-                              subtitle: '${_kpis?.totalRatingsCount ?? 0} total reviews \u2022 ${_kpis?.openComplaintsCount ?? 0} open alerts',
+                              subtitle:
+                                  '${_kpis?.totalRatingsCount ?? 0} total reviews \u2022 ${_kpis?.openComplaintsCount ?? 0} open alerts',
                               animationSeed: _animSeed,
                               centerTitle: 'Avg Rating',
-                              centerValue: '${(_kpis?.averagePlatformRating ?? 0).toStringAsFixed(1)} \u2605',
+                              centerValue:
+                                  '${(_kpis?.averagePlatformRating ?? 0).toStringAsFixed(1)} \u2605',
                               segments: [
-                                DonutSegment(label: 'Active Restaurants', value: activeRest.toDouble(), displayValue: '$activeRest', color: AppTheme.successText),
-                                DonutSegment(label: 'Inactive Shops', value: inactiveRest.toDouble(), displayValue: '$inactiveRest', color: AppTheme.errorText),
-                                DonutSegment(label: 'Active Cities', value: (_kpis?.totalCities ?? _cities.length).toDouble(), displayValue: '${_kpis?.totalCities ?? _cities.length}', color: AppTheme.primaryAccent),
-                                DonutSegment(label: 'Open Alerts', value: (_kpis?.openComplaintsCount ?? 0).toDouble(), displayValue: '${_kpis?.openComplaintsCount ?? 0}', color: AppTheme.warningText),
+                                DonutSegment(
+                                  label: 'Active Restaurants',
+                                  value: activeRest.toDouble(),
+                                  displayValue: '$activeRest',
+                                  color: AppTheme.successText,
+                                ),
+                                DonutSegment(
+                                  label: 'Inactive Shops',
+                                  value: inactiveRest.toDouble(),
+                                  displayValue: '$inactiveRest',
+                                  color: AppTheme.errorText,
+                                ),
+                                DonutSegment(
+                                  label: 'Active Cities',
+                                  value: (_kpis?.totalCities ?? _cities.length)
+                                      .toDouble(),
+                                  displayValue:
+                                      '${_kpis?.totalCities ?? _cities.length}',
+                                  color: AppTheme.primaryAccent,
+                                ),
+                                DonutSegment(
+                                  label: 'Open Alerts',
+                                  value: (_kpis?.openComplaintsCount ?? 0)
+                                      .toDouble(),
+                                  displayValue:
+                                      '${_kpis?.openComplaintsCount ?? 0}',
+                                  color: AppTheme.warningText,
+                                ),
                               ],
                             ),
                           ),
@@ -368,7 +467,11 @@ class _AdminScreenState extends State<AdminScreen> {
                               rightFlex: 4,
                               left: Row(
                                 children: [
-                                  const Icon(Icons.location_city, color: AppTheme.secondaryAccent, size: 18),
+                                  const Icon(
+                                    Icons.location_city,
+                                    color: AppTheme.secondaryAccent,
+                                    size: 18,
+                                  ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: DropdownButtonFormField<String>(
@@ -377,12 +480,19 @@ class _AdminScreenState extends State<AdminScreen> {
                                       decoration: const InputDecoration(
                                         labelText: 'Active City',
                                         isDense: true,
-                                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                        contentPadding: EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 8,
+                                        ),
                                       ),
                                       items: _cities.map((city) {
                                         return DropdownMenuItem<String>(
                                           value: city.id,
-                                          child: Text(city.state.isNotEmpty ? '${city.name}, ${city.state}' : city.name),
+                                          child: Text(
+                                            city.state.isNotEmpty
+                                                ? '${city.name}, ${city.state}'
+                                                : city.name,
+                                          ),
                                         );
                                       }).toList(),
                                       onChanged: _onCityChanged,
@@ -392,14 +502,32 @@ class _AdminScreenState extends State<AdminScreen> {
                                   ElevatedButton.icon(
                                     onPressed: _showAddCityDialog,
                                     icon: const Icon(Icons.add, size: 16),
-                                    label: const Text('+ City', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                    label: const Text(
+                                      '+ City',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successText, foregroundColor: Colors.white),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.successText,
+                                      foregroundColor: Colors.white,
+                                    ),
                                     onPressed: _showAddRestaurantDialog,
-                                    icon: const Icon(Icons.restaurant, size: 15),
-                                    label: const Text('+ Restaurant', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                    icon: const Icon(
+                                      Icons.restaurant,
+                                      size: 15,
+                                    ),
+                                    label: const Text(
+                                      '+ Restaurant',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -408,9 +536,13 @@ class _AdminScreenState extends State<AdminScreen> {
                                   hintText: 'Filter restaurants by name or address...',
                                   prefixIcon: Icon(Icons.search, size: 18),
                                   isDense: true,
-                                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
                                 ),
-                                onChanged: (v) => setState(() => _searchQuery = v),
+                                onChanged: (v) =>
+                                    setState(() => _searchQuery = v),
                               ),
                             ),
                           ),
@@ -419,8 +551,21 @@ class _AdminScreenState extends State<AdminScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Restaurants in Selected City', style: TextStyle(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
-                              Text('${filteredRestaurants.length} Restaurants', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                              const Text(
+                                'Restaurants in Selected City',
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                '${filteredRestaurants.length} Restaurants',
+                                style: const TextStyle(
+                                  color: AppTheme.textSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 10),
@@ -432,7 +577,13 @@ class _AdminScreenState extends State<AdminScreen> {
                               child: Center(
                                 child: Column(
                                   children: [
-                                    const Text("No cities added yet. Click '+ City' to create your first city.", style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+                                    const Text(
+                                      "No cities added yet. Click '+ City' to create your first city.",
+                                      style: TextStyle(
+                                        color: AppTheme.textSecondary,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                                     const SizedBox(height: 12),
                                     ElevatedButton.icon(
                                       onPressed: _showAddCityDialog,
@@ -450,7 +601,13 @@ class _AdminScreenState extends State<AdminScreen> {
                               child: Center(
                                 child: Column(
                                   children: [
-                                    const Text('No restaurants match in this city.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+                                    const Text(
+                                      'No restaurants match in this city.',
+                                      style: TextStyle(
+                                        color: AppTheme.textSecondary,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                                     const SizedBox(height: 12),
                                     ElevatedButton.icon(
                                       onPressed: _showAddRestaurantDialog,
@@ -472,9 +629,14 @@ class _AdminScreenState extends State<AdminScreen> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) => RestaurantDashboardScreen(restaurant: restaurant),
+                                        builder: (context) =>
+                                            RestaurantDashboardScreen(
+                                              restaurant: restaurant,
+                                            ),
                                       ),
-                                    ).then((_) => _fetchData(isInitialLoad: false));
+                                    ).then(
+                                      (_) => _fetchData(isInitialLoad: false),
+                                    );
                                   },
                                   child: Row(
                                     children: [
@@ -487,41 +649,80 @@ class _AdminScreenState extends State<AdminScreen> {
                                               ? Image.network(
                                                   restaurant.imageUrl,
                                                   fit: BoxFit.cover,
-                                                  errorBuilder: (_, _, _) => Container(
-                                                    color: AppTheme.surfaceElevated,
-                                                    child: const Icon(Icons.restaurant, color: AppTheme.textSecondary),
-                                                  ),
+                                                  errorBuilder: (_, _, _) =>
+                                                      Container(
+                                                        color: AppTheme
+                                                            .surfaceElevated,
+                                                        child: const Icon(
+                                                          Icons.restaurant,
+                                                          color: AppTheme
+                                                              .textSecondary,
+                                                        ),
+                                                      ),
                                                 )
                                               : Container(
-                                                  color: AppTheme.surfaceElevated,
-                                                  child: const Icon(Icons.restaurant, color: AppTheme.textSecondary),
+                                                  color:
+                                                      AppTheme.surfaceElevated,
+                                                  child: const Icon(
+                                                    Icons.restaurant,
+                                                    color:
+                                                        AppTheme.textSecondary,
+                                                  ),
                                                 ),
                                         ),
                                       ),
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
                                               children: [
                                                 Expanded(
                                                   child: Text(
                                                     restaurant.name,
-                                                    style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
-                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      color:
+                                                          AppTheme.textPrimary,
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
                                                   ),
                                                 ),
                                                 Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2,
+                                                      ),
                                                   decoration: BoxDecoration(
-                                                    color: restaurant.active ? AppTheme.successBg : AppTheme.errorBg,
-                                                    borderRadius: BorderRadius.circular(6),
+                                                    color: restaurant.active
+                                                        ? AppTheme.successBg
+                                                        : AppTheme.errorBg,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
                                                   ),
                                                   child: Text(
-                                                    restaurant.active ? 'ACTIVE' : 'INACTIVE',
-                                                    style: TextStyle(color: restaurant.active ? AppTheme.successText : AppTheme.errorText, fontSize: 9, fontWeight: FontWeight.bold),
+                                                    restaurant.active
+                                                        ? 'ACTIVE'
+                                                        : 'INACTIVE',
+                                                    style: TextStyle(
+                                                      color: restaurant.active
+                                                          ? AppTheme.successText
+                                                          : AppTheme.errorText,
+                                                      fontSize: 9,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
                                                   ),
                                                 ),
                                               ],
@@ -530,26 +731,65 @@ class _AdminScreenState extends State<AdminScreen> {
                                             if (restaurant.address.isNotEmpty)
                                               Text(
                                                 restaurant.address,
-                                                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                                                style: const TextStyle(
+                                                  color: AppTheme.textSecondary,
+                                                  fontSize: 11,
+                                                ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             const SizedBox(height: 4),
                                             Row(
                                               children: [
-                                                if (restaurant.foodLicenseNumber.isNotEmpty)
+                                                if (restaurant
+                                                    .foodLicenseNumber
+                                                    .isNotEmpty)
                                                   Expanded(
-                                                    child: Text('FSSAI: ${restaurant.foodLicenseNumber}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10), overflow: TextOverflow.ellipsis),
+                                                    child: Text(
+                                                      'FSSAI: ${restaurant.foodLicenseNumber}',
+                                                      style: const TextStyle(
+                                                        color: AppTheme
+                                                            .textSecondary,
+                                                        fontSize: 10,
+                                                      ),
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
                                                   ),
                                                 Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                  decoration: BoxDecoration(color: AppTheme.warningBg, borderRadius: BorderRadius.circular(4)),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: AppTheme.warningBg,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                  ),
                                                   child: Row(
-                                                    mainAxisSize: MainAxisSize.min,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
                                                     children: [
-                                                      const Icon(Icons.star, size: 11, color: AppTheme.warningText),
+                                                      const Icon(
+                                                        Icons.star,
+                                                        size: 11,
+                                                        color: AppTheme
+                                                            .warningText,
+                                                      ),
                                                       const SizedBox(width: 2),
-                                                      Text('${restaurant.rating} (${restaurant.ratingCount})', style: const TextStyle(color: AppTheme.warningText, fontSize: 10, fontWeight: FontWeight.bold)),
+                                                      Text(
+                                                        '${restaurant.rating} (${restaurant.ratingCount})',
+                                                        style: const TextStyle(
+                                                          color: AppTheme
+                                                              .warningText,
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
                                                     ],
                                                   ),
                                                 ),
@@ -595,7 +835,10 @@ class _AdminScreenState extends State<AdminScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
                     gradient: const LinearGradient(
-                      colors: [AppTheme.primaryAccent, AppTheme.secondaryAccent],
+                      colors: [
+                        AppTheme.primaryAccent,
+                        AppTheme.secondaryAccent,
+                      ],
                     ),
                   ),
                   child: const Icon(Icons.bolt, color: Colors.white, size: 20),
@@ -605,8 +848,22 @@ class _AdminScreenState extends State<AdminScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('PARINDEY', style: TextStyle(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
-                      Text('Master Admin Console', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
+                      Text(
+                        'PARINDEY',
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      Text(
+                        'Master Admin Console',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 10,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -632,7 +889,10 @@ class _AdminScreenState extends State<AdminScreen> {
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 11,
+                        ),
                         decoration: BoxDecoration(
                           color: isSelected
                               ? item.accent.withValues(alpha: 0.16)
@@ -646,15 +906,25 @@ class _AdminScreenState extends State<AdminScreen> {
                         ),
                         child: Row(
                           children: [
-                            Icon(item.icon, size: 18, color: isSelected ? item.accent : AppTheme.textSecondary),
+                            Icon(
+                              item.icon,
+                              size: 18,
+                              color: isSelected
+                                  ? item.accent
+                                  : AppTheme.textSecondary,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 item.label,
                                 style: TextStyle(
-                                  color: isSelected ? AppTheme.textPrimary : AppTheme.textSecondary,
+                                  color: isSelected
+                                      ? AppTheme.textPrimary
+                                      : AppTheme.textSecondary,
                                   fontSize: 13,
-                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                  fontWeight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.w500,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -663,7 +933,10 @@ class _AdminScreenState extends State<AdminScreen> {
                               Container(
                                 width: 6,
                                 height: 6,
-                                decoration: BoxDecoration(color: item.accent, shape: BoxShape.circle),
+                                decoration: BoxDecoration(
+                                  color: item.accent,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
                           ],
                         ),
@@ -676,23 +949,51 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppTheme.borderLight))),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppTheme.borderLight)),
+            ),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: AppTheme.successBg, borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.successBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.cloud_done, size: 12, color: AppTheme.successText),
+                      Icon(
+                        Icons.cloud_done,
+                        size: 12,
+                        color: AppTheme.successText,
+                      ),
                       SizedBox(width: 4),
-                      Text('RAILWAY LIVE', style: TextStyle(color: AppTheme.successText, fontSize: 9, fontWeight: FontWeight.bold)),
+                      Text(
+                        'RAILWAY LIVE',
+                        style: TextStyle(
+                          color: AppTheme.successText,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 const Spacer(),
                 const NotificationBellWidget(),
+                IconButton(
+                  onPressed: widget.onLogout,
+                  tooltip: 'Sign out',
+                  icon: const Icon(
+                    Icons.logout,
+                    color: AppTheme.textSecondary,
+                    size: 18,
+                  ),
+                ),
               ],
             ),
           ),
@@ -717,39 +1018,79 @@ class _AdminScreenState extends State<AdminScreen> {
                 children: [
                   if (_selectedIndex == 0)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 14,
+                      ),
                       decoration: const BoxDecoration(
                         color: AppTheme.surfaceColor,
-                        border: Border(bottom: BorderSide(color: AppTheme.borderLight)),
+                        border: Border(
+                          bottom: BorderSide(color: AppTheme.borderLight),
+                        ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.dashboard_rounded, color: AppTheme.primaryAccent, size: 22),
+                          const Icon(
+                            Icons.dashboard_rounded,
+                            color: AppTheme.primaryAccent,
+                            size: 22,
+                          ),
                           const SizedBox(width: 10),
                           const Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('MASTER OVERVIEW & CITIES', style: TextStyle(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
-                                Text('Real-time revenue charts, network ratings & city restaurants', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                                Text(
+                                  'MASTER OVERVIEW & CITIES',
+                                  style: TextStyle(
+                                    color: AppTheme.textPrimary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  'Real-time revenue charts, network ratings & city restaurants',
+                                  style: TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 11,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                           ElevatedButton.icon(
                             onPressed: _showAddCityDialog,
                             icon: const Icon(Icons.add, size: 16),
-                            label: const Text('+ City', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            label: const Text(
+                              '+ City',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successText, foregroundColor: Colors.white),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.successText,
+                              foregroundColor: Colors.white,
+                            ),
                             onPressed: _showAddRestaurantDialog,
                             icon: const Icon(Icons.restaurant, size: 16),
-                            label: const Text('+ Restaurant', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            label: const Text(
+                              '+ Restaurant',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 6),
                           IconButton(
-                            icon: const Icon(Icons.refresh, color: AppTheme.textPrimary),
+                            icon: const Icon(
+                              Icons.refresh,
+                              color: AppTheme.textPrimary,
+                            ),
                             onPressed: () => _fetchData(isInitialLoad: false),
                             tooltip: 'Refresh Overview',
                           ),
@@ -772,13 +1113,20 @@ class _AdminScreenState extends State<AdminScreen> {
         child: SafeArea(child: _buildSidebar(isDrawer: true)),
       ),
       appBar: AppBar(
-        title: Text(activeTitle.toUpperCase(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+        title: Text(
+          activeTitle.toUpperCase(),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: AppTheme.surfaceColor,
         foregroundColor: AppTheme.textPrimary,
         actions: [
           const NotificationBellWidget(),
           IconButton(
-            icon: const Icon(Icons.refresh, color: AppTheme.textPrimary, size: 20),
+            icon: const Icon(
+              Icons.refresh,
+              color: AppTheme.textPrimary,
+              size: 20,
+            ),
             onPressed: () => _fetchData(isInitialLoad: false),
             tooltip: 'Refresh',
           ),
