@@ -121,7 +121,7 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surfaceColor,
         child: Container(
           width: 440,
           padding: const EdgeInsets.all(20),
@@ -167,7 +167,7 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: AppTheme.surfaceElevated,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: AppTheme.borderLight),
                     ),

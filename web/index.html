@@ -6,6 +6,7 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Parindey Master Admin Web Panel">
+  <meta name="theme-color" content="#080C16">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -18,8 +19,69 @@
 
   <title>Parindey Master Admin</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #080C16;
+      color: #F1F5F9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    #parindey-boot-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #111827 0%, #080C16 70%);
+      z-index: 9999;
+    }
+    .parindey-spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid rgba(99, 102, 241, 0.22);
+      border-top-color: #22D3EE;
+      border-right-color: #6366F1;
+      animation: parindey-spin 0.9s linear infinite;
+    }
+    .parindey-boot-title {
+      margin-top: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: #F1F5F9;
+    }
+    .parindey-boot-sub {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #94A3B8;
+    }
+    @keyframes parindey-spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 <body>
+  <div id="parindey-boot-loader">
+    <div class="parindey-spinner"></div>
+    <div class="parindey-boot-title">PARINDEY MASTER ADMIN</div>
+    <div class="parindey-boot-sub">Initializing dark analytics console...</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loader = document.getElementById('parindey-boot-loader');
+      if (loader) {
+        loader.style.transition = 'opacity 0.25s ease';
+        loader.style.opacity = '0';
+        setTimeout(function () { if (loader.parentNode) loader.parentNode.removeChild(loader); }, 260);
+      }
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

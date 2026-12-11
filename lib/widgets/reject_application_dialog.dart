@@ -71,7 +71,7 @@ class _RejectApplicationDialogState extends State<RejectApplicationDialog> {
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surfaceColor,
         child: Container(
           width: 440,
           padding: const EdgeInsets.all(20),

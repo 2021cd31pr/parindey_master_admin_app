@@ -93,7 +93,7 @@ class _EditRestaurantDialogState extends State<EditRestaurantDialog> {
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surfaceColor,
         child: Container(
           width: 480,
           padding: const EdgeInsets.all(20),

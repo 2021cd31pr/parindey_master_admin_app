@@ -4,12 +4,17 @@ import '../models/delivery_partner.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_delivery_partner_dialog.dart';
+import '../widgets/animated_kpi_graphs.dart';
+import '../widgets/dark_loading_widgets.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/web_responsive_layout.dart';
 import 'rider_detail_history_screen.dart';
 import 'rider_hisab_screen.dart';
 
 class DeliveryPartnersScreen extends StatefulWidget {
-  const DeliveryPartnersScreen({super.key});
+  final bool embedded;
+
+  const DeliveryPartnersScreen({super.key, this.embedded = false});
 
   @override
   State<DeliveryPartnersScreen> createState() => _DeliveryPartnersScreenState();
@@ -22,7 +27,11 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
   List<DeliveryPartner> _partners = [];
   String? _selectedCityId;
   bool _availableOnly = false;
+  String _searchQuery = '';
   bool _isLoading = true;
+  bool _isRefreshing = false;
+  bool _isMutating = false;
+  int _animSeed = 0;
 
   @override
   void initState() {
@@ -49,6 +58,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
           _cities = citiesResult;
           _partners = partnersResult;
           _isLoading = false;
+          _animSeed++;
         });
       }
     } catch (e) {
@@ -62,6 +72,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
   }
 
   Future<void> _loadPartners() async {
+    setState(() => _isRefreshing = true);
     try {
       final fetched = await _apiService.fetchDeliveryPartners(
         cityId: _selectedCityId,
@@ -71,10 +82,13 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
       if (mounted) {
         setState(() {
           _partners = fetched;
+          _isRefreshing = false;
+          _animSeed++;
         });
       }
     } catch (e) {
       if (mounted) {
+        setState(() => _isRefreshing = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error loading riders: $e')),
         );
@@ -98,29 +112,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
     final activeVal = newActive ?? partner.active;
     final availableVal = newAvailable ?? partner.available;
 
-    setState(() {
-      final idx = _partners.indexWhere((p) => p.id == partner.id);
-      if (idx != -1) {
-        _partners[idx] = DeliveryPartner(
-          id: partner.id,
-          name: partner.name,
-          phone: partner.phone,
-          cityId: partner.cityId,
-          cityName: partner.cityName,
-          vehicleNumber: partner.vehicleNumber,
-          drivingLicenseNumber: partner.drivingLicenseNumber,
-          age: partner.age,
-          userId: partner.userId,
-          active: activeVal,
-          available: availableVal,
-          rating: partner.rating,
-          totalDeliveries: partner.totalDeliveries,
-          activeOrderCount: partner.activeOrderCount,
-          createdAt: partner.createdAt,
-        );
-      }
-    });
-
+    setState(() => _isMutating = true);
     try {
       await _apiService.updateDeliveryPartner(
         partnerId: partner.id,
@@ -130,8 +122,11 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
         active: activeVal,
         available: availableVal,
       );
+      await _loadPartners();
     } catch (e) {
-      _loadPartners();
+      await _loadPartners();
+    } finally {
+      if (mounted) setState(() => _isMutating = false);
     }
   }
 
@@ -139,6 +134,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceColor,
         title: const Text('Delete Delivery Partner?'),
         content: Text('Are you sure you want to delete "${partner.name}" (${partner.phone})?'),
         actions: [
@@ -153,12 +149,13 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
     );
 
     if (confirm == true) {
+      setState(() => _isMutating = true);
       try {
         await _apiService.deleteDeliveryPartner(partner.id);
-        _loadPartners();
+        await _loadPartners();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Rider "${partner.name}" deleted.')),
+            SnackBar(content: Text('Rider "${partner.name}" deleted & fleet refreshed.')),
           );
         }
       } catch (e) {
@@ -167,401 +164,456 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
             SnackBar(content: Text('Delete failed: $e'), backgroundColor: AppTheme.errorText),
           );
         }
+      } finally {
+        if (mounted) setState(() => _isMutating = false);
       }
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        title: const Text('DELIVERY PARTNERS'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppTheme.textPrimary,
-        elevation: 0.5,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: AppTheme.textPrimary),
-            onPressed: _loadInitialData,
-            tooltip: 'Refresh Riders',
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.successText,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (ctx) => const RiderHisabScreen()),
-                );
-              },
-              icon: const Icon(Icons.payments, size: 16),
-              label: const Text('Rider Hisab', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryAccent,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              onPressed: _showAddPartnerDialog,
-              icon: const Icon(Icons.two_wheeler, size: 16),
-              label: const Text('+ Rider', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ),
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(color: AppTheme.primaryAccent),
-                  SizedBox(height: 16),
-                  Text('Loading delivery partners...', style: TextStyle(color: AppTheme.textSecondary)),
-                ],
-              ),
-            )
-          : RefreshIndicator(
-              color: AppTheme.primaryAccent,
-              onRefresh: _loadInitialData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    GlassContainer(
-                      borderRadius: 12,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Row(
+  Widget _buildBody() {
+    final filtered = _partners.where((p) {
+      if (_searchQuery.trim().isEmpty) return true;
+      final q = _searchQuery.toLowerCase();
+      return p.name.toLowerCase().contains(q) ||
+          p.phone.contains(q) ||
+          p.cityName.toLowerCase().contains(q) ||
+          p.vehicleNumber.toLowerCase().contains(q);
+    }).toList();
+
+    final onlineFree = _partners.where((p) => p.active && p.available && p.activeOrderCount == 0).length;
+    final onlineBusy = _partners.where((p) => p.active && p.available && p.activeOrderCount > 0).length;
+    final offlineOrDisabled = _partners.length - onlineFree - onlineBusy;
+    final totalActiveOrders = _partners.fold<int>(0, (s, p) => s + p.activeOrderCount);
+    final totalCompletedDeliveries = _partners.fold<int>(0, (s, p) => s + p.totalDeliveries);
+
+    return MutationLoadingOverlay(
+      isLoading: _isMutating,
+      message: 'Updating rider & refreshing fleet...',
+      child: Column(
+        children: [
+          if (widget.embedded)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 620;
+                return Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 24, vertical: 12),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.surfaceColor,
+                    border: Border(bottom: BorderSide(color: AppTheme.borderLight)),
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.location_city, color: AppTheme.primaryAccent, size: 18),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Filter City:',
-                            style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppTheme.borderLight),
-                              ),
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String?>(
-                                  value: _selectedCityId,
-                                  isExpanded: true,
-                                  hint: const Text('All Cities', style: TextStyle(fontSize: 13)),
-                                  items: [
-                                    const DropdownMenuItem<String?>(
-                                      value: null,
-                                      child: Text('All Cities', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-                                    ),
-                                    ..._cities.map((city) {
-                                      return DropdownMenuItem<String?>(
-                                        value: city.id,
-                                        child: Text(city.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-                                      );
-                                    }),
-                                  ],
-                                  onChanged: (newCityId) {
-                                    setState(() => _selectedCityId = newCityId);
-                                    _loadPartners();
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          FilterChip(
-                            selected: _availableOnly,
-                            label: const Text('Online Only', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                            selectedColor: AppTheme.successBg,
-                            checkmarkColor: AppTheme.successText,
-                            onSelected: (val) {
-                              setState(() => _availableOnly = val);
-                              _loadPartners();
-                            },
+                          const Icon(Icons.two_wheeler, color: AppTheme.secondaryAccent, size: 22),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('DELIVERY PARTNERS FLEET', style: TextStyle(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
+                              if (!compact)
+                                const Text('Free riders ranked first \u2022 Click any rider for KPIs & Payout Due', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                            ],
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Registered Riders (${_partners.length})',
-                          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    if (_partners.isEmpty)
-                      SizedBox(
-                        height: 200,
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.two_wheeler, size: 48, color: AppTheme.textSecondary),
-                              const SizedBox(height: 12),
-                              const Text(
-                                'No delivery partners registered in this city.\nClick "+ Rider" to onboard one.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-                              ),
-                              const SizedBox(height: 14),
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.primaryAccent,
-                                  foregroundColor: Colors.white,
-                                ),
-                                onPressed: _showAddPartnerDialog,
-                                icon: const Icon(Icons.two_wheeler, size: 16),
-                                label: const Text('+ Rider'),
-                              ),
-                            ],
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successText, foregroundColor: Colors.white),
+                            onPressed: () {
+                              Navigator.push(context, MaterialPageRoute(builder: (ctx) => const RiderHisabScreen())).then((_) => _loadPartners());
+                            },
+                            icon: const Icon(Icons.payments, size: 16),
+                            label: Text(compact ? 'Hisab' : 'Rider Hisab', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                           ),
-                        ),
-                      )
-                    else
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _partners.length,
-                        itemBuilder: (ctx, idx) {
-                          final partner = _partners[idx];
-
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (ctx) => RiderDetailHistoryScreen(
-                                      partnerId: partner.id,
-                                      phone: partner.phone,
-                                      initialPartner: partner,
-                                    ),
+                          ElevatedButton.icon(
+                            onPressed: _showAddPartnerDialog,
+                            icon: const Icon(Icons.add, size: 16),
+                            label: const Text('Add Rider', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.refresh, color: AppTheme.textPrimary),
+                            onPressed: _loadPartners,
+                            tooltip: 'Refresh Riders',
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          TopSyncProgressBar(active: _isRefreshing, label: 'Syncing rider fleet...'),
+          Expanded(
+            child: _isLoading
+                ? const DarkPulseLoader(
+                    message: 'Loading delivery partner fleet...',
+                    subMessage: 'Checking active assignments & availability',
+                  )
+                : RefreshIndicator(
+                    color: AppTheme.secondaryAccent,
+                    backgroundColor: AppTheme.surfaceColor,
+                    onRefresh: _loadPartners,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: WebPageBody(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // ANIMATED FLEET KPI GRAPHS
+                            ResponsiveSplitRow(
+                              breakpoint: 880,
+                              left: AnimatedDonutKpiGraph(
+                                title: 'Fleet Dispatch Readiness',
+                                subtitle: 'Free riders are prioritized at top of dispatch',
+                                animationSeed: _animSeed,
+                                centerTitle: 'Total Fleet',
+                                centerValue: '${_partners.length}',
+                                segments: [
+                                  DonutSegment(
+                                    label: 'Online & Free',
+                                    value: onlineFree.toDouble(),
+                                    displayValue: '$onlineFree',
+                                    color: AppTheme.successText,
                                   ),
-                                ).then((_) => _loadPartners());
-                              },
-                              child: GlassContainer(
-                                borderRadius: 14,
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      CircleAvatar(
-                                        backgroundColor: partner.available ? AppTheme.successBg : const Color(0xFFF1F5F9),
-                                        radius: 20,
-                                        child: Icon(
-                                          Icons.two_wheeler,
-                                          color: partner.available ? AppTheme.successText : AppTheme.textSecondary,
-                                          size: 20,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    partner.name,
-                                                    style: const TextStyle(
-                                                      color: AppTheme.textPrimary,
-                                                      fontSize: 14,
-                                                      fontWeight: FontWeight.bold,
-                                                    ),
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                                Row(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: partner.isFree ? AppTheme.successBg : AppTheme.warningBg,
-                                                        borderRadius: BorderRadius.circular(6),
-                                                      ),
-                                                      child: Text(
-                                                        partner.isFree
-                                                            ? 'FREE \u2022 0 ORDERS'
-                                                            : '${partner.activeOrderCount} ACTIVE',
-                                                        style: TextStyle(
-                                                          color: partner.isFree ? AppTheme.successText : AppTheme.warningText,
-                                                          fontSize: 9,
-                                                          fontWeight: FontWeight.bold,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 4),
-                                                    Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: partner.available ? AppTheme.successBg : AppTheme.warningBg,
-                                                        borderRadius: BorderRadius.circular(6),
-                                                      ),
-                                                      child: Text(
-                                                        partner.available ? 'ONLINE & DUTY' : 'OFFLINE',
-                                                        style: TextStyle(
-                                                          color: partner.available ? AppTheme.successText : AppTheme.warningText,
-                                                          fontSize: 9,
-                                                          fontWeight: FontWeight.bold,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              '📞 ${partner.phone}',
-                                              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                  DonutSegment(
+                                    label: 'Busy (On Order)',
+                                    value: onlineBusy.toDouble(),
+                                    displayValue: '$onlineBusy',
+                                    color: AppTheme.warningText,
                                   ),
-                                  const Divider(color: AppTheme.borderLight, height: 16),
-
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      _buildBadge('Vehicle', partner.vehicleNumber.isNotEmpty ? partner.vehicleNumber : 'N/A'),
-                                      _buildBadge('DL No', partner.drivingLicenseNumber.isNotEmpty ? partner.drivingLicenseNumber : 'N/A'),
-                                      _buildBadge('Age', '${partner.age} yrs'),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.warningBg,
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(Icons.star, size: 12, color: AppTheme.warningText),
-                                            const SizedBox(width: 2),
-                                            Text(
-                                              '${partner.rating.toStringAsFixed(1)} (${partner.totalDeliveries})',
-                                              style: const TextStyle(color: AppTheme.warningText, fontSize: 10, fontWeight: FontWeight.bold),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                  DonutSegment(
+                                    label: 'Offline / Paused',
+                                    value: offlineOrDisabled.toDouble(),
+                                    displayValue: '$offlineOrDisabled',
+                                    color: AppTheme.textSecondary,
                                   ),
-                                  const SizedBox(height: 10),
-
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Row(
-                                          children: [
-                                            const Text('Active:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
-                                            Transform.scale(
-                                              scale: 0.8,
-                                              child: Switch(
-                                                value: partner.active,
-                                                activeTrackColor: AppTheme.primaryAccent,
-                                                onChanged: (val) => _togglePartnerStatus(partner, newActive: val),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            const Text('Duty:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
-                                            Transform.scale(
-                                              scale: 0.8,
-                                              child: Switch(
-                                                value: partner.available,
-                                                activeTrackColor: AppTheme.successText,
-                                                onChanged: (val) => _togglePartnerStatus(partner, newAvailable: val),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(Icons.delete_outline, color: AppTheme.errorText, size: 20),
-                                        onPressed: () => _deletePartner(partner),
-                                        tooltip: 'Delete Rider',
-                                      ),
-                                    ],
+                                ],
+                              ),
+                              right: AnimatedBarKpiGraph(
+                                title: 'Live Fleet Telemetry',
+                                subtitle: 'Capacity, active loads & cumulative deliveries',
+                                animationSeed: _animSeed,
+                                chartHeight: 148,
+                                badgeText: '$totalCompletedDeliveries Total Deliv',
+                                items: [
+                                  GraphBarItem(
+                                    label: 'Free Riders',
+                                    value: onlineFree.toDouble(),
+                                    displayValue: '$onlineFree',
+                                    color: AppTheme.successText,
                                   ),
-                                  const Divider(color: AppTheme.borderLight, height: 12),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Row(
-                                        children: [
-                                          Icon(Icons.analytics_outlined, size: 14, color: AppTheme.primaryAccent),
-                                          SizedBox(width: 5),
-                                          Text(
-                                            'Tap to view Delivery KPIs & Payout Due',
-                                            style: TextStyle(
-                                              color: AppTheme.primaryAccent,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const Icon(Icons.chevron_right, size: 18, color: AppTheme.primaryAccent),
-                                    ],
+                                  GraphBarItem(
+                                    label: 'Busy Riders',
+                                    value: onlineBusy.toDouble(),
+                                    displayValue: '$onlineBusy',
+                                    color: AppTheme.warningText,
+                                  ),
+                                  GraphBarItem(
+                                    label: 'Active Orders',
+                                    value: totalActiveOrders.toDouble(),
+                                    displayValue: '$totalActiveOrders',
+                                    color: AppTheme.secondaryAccent,
+                                  ),
+                                  GraphBarItem(
+                                    label: 'Offline',
+                                    value: offlineOrDisabled.toDouble(),
+                                    displayValue: '$offlineOrDisabled',
+                                    color: AppTheme.errorText,
                                   ),
                                 ],
                               ),
                             ),
+                            const SizedBox(height: 14),
+
+                            // FILTERS + SEARCH
+                            GlassContainer(
+                              borderRadius: 14,
+                              padding: const EdgeInsets.all(12),
+                              child: ResponsiveSplitRow(
+                                breakpoint: 780,
+                                leftFlex: 5,
+                                rightFlex: 5,
+                                left: Row(
+                                  children: [
+                                    Expanded(
+                                      child: DropdownButtonFormField<String?>(
+                                        initialValue: _selectedCityId,
+                                        dropdownColor: AppTheme.surfaceElevated,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Filter by City',
+                                          isDense: true,
+                                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                        ),
+                                        items: [
+                                          const DropdownMenuItem<String?>(value: null, child: Text('All Cities')),
+                                          ..._cities.map((c) => DropdownMenuItem<String?>(value: c.id, child: Text(c.name))),
+                                        ],
+                                        onChanged: (val) {
+                                          setState(() => _selectedCityId = val);
+                                          _loadPartners();
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    FilterChip(
+                                      label: const Text('Available Only', style: TextStyle(fontSize: 12)),
+                                      selected: _availableOnly,
+                                      selectedColor: AppTheme.successBg,
+                                      checkmarkColor: AppTheme.successText,
+                                      backgroundColor: AppTheme.surfaceElevated,
+                                      side: BorderSide(
+                                        color: _availableOnly ? AppTheme.successText : AppTheme.borderLight,
+                                      ),
+                                      onSelected: (v) {
+                                        setState(() => _availableOnly = v);
+                                        _loadPartners();
+                                      },
+                                    ),
+                                  ],
+                                ),
+                                right: TextField(
+                                  decoration: const InputDecoration(
+                                    hintText: 'Search rider name, phone, city or vehicle...',
+                                    prefixIcon: Icon(Icons.search, size: 18),
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                  ),
+                                  onChanged: (v) => setState(() => _searchQuery = v),
+                                ),
+                              ),
                             ),
-                          );
-                        },
+                            const SizedBox(height: 14),
+
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Registered Delivery Partners (Tap any rider for KPIs & Payout Due)',
+                                  style: TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
+                                ),
+                                Text('${filtered.length} Riders', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+
+                            if (filtered.isEmpty)
+                              GlassContainer(
+                                borderRadius: 16,
+                                padding: const EdgeInsets.all(28),
+                                child: const Center(
+                                  child: Text('No delivery partners match the current filter.', style: TextStyle(color: AppTheme.textSecondary)),
+                                ),
+                              )
+                            else
+                              ResponsiveGrid(
+                                maxColumns: 3,
+                                children: filtered.map((partner) {
+                                  final isFree = partner.active && partner.available && partner.activeOrderCount == 0;
+                                  return GlassContainer(
+                                    borderRadius: 14,
+                                    padding: const EdgeInsets.all(14),
+                                    borderColor: isFree
+                                        ? AppTheme.successText.withValues(alpha: 0.4)
+                                        : (partner.activeOrderCount > 0 ? AppTheme.warningText.withValues(alpha: 0.35) : AppTheme.borderLight),
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (ctx) => RiderDetailHistoryScreen(
+                                            partnerId: partner.id,
+                                            phone: partner.phone,
+                                            initialPartner: partner,
+                                          ),
+                                        ),
+                                      ).then((_) => _loadPartners());
+                                    },
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            CircleAvatar(
+                                              radius: 20,
+                                              backgroundColor: isFree ? AppTheme.successBg : AppTheme.surfaceElevated,
+                                              child: Icon(
+                                                Icons.two_wheeler,
+                                                color: isFree ? AppTheme.successText : AppTheme.secondaryAccent,
+                                                size: 20,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    partner.name,
+                                                    style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                  Text(
+                                                    '${partner.phone} \u2022 ${partner.cityName}',
+                                                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: isFree
+                                                    ? AppTheme.successBg
+                                                    : (partner.activeOrderCount > 0 ? AppTheme.warningBg : AppTheme.surfaceElevated),
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: Text(
+                                                isFree
+                                                    ? 'FREE'
+                                                    : (partner.activeOrderCount > 0 ? '${partner.activeOrderCount} ACTIVE' : 'OFFLINE'),
+                                                style: TextStyle(
+                                                  color: isFree
+                                                      ? AppTheme.successText
+                                                      : (partner.activeOrderCount > 0 ? AppTheme.warningText : AppTheme.textSecondary),
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 6,
+                                          children: [
+                                            _tagChip(Icons.local_shipping, '${partner.totalDeliveries} Deliv', AppTheme.infoText),
+                                            _tagChip(Icons.star, partner.rating.toStringAsFixed(1), AppTheme.warningText),
+                                            if (partner.vehicleNumber.isNotEmpty)
+                                              _tagChip(Icons.confirmation_number, partner.vehicleNumber, AppTheme.textSecondary),
+                                          ],
+                                        ),
+                                        const Divider(height: 16),
+                                        Row(
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Text('Online', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                                                Switch(
+                                                  value: partner.available,
+                                                  activeThumbColor: AppTheme.successText,
+                                                  onChanged: (v) => _togglePartnerStatus(partner, newAvailable: v),
+                                                ),
+                                              ],
+                                            ),
+                                            const Spacer(),
+                                            IconButton(
+                                              icon: const Icon(Icons.delete_outline, color: AppTheme.errorText, size: 18),
+                                              onPressed: () => _deletePartner(partner),
+                                              tooltip: 'Delete Rider',
+                                            ),
+                                          ],
+                                        ),
+                                        const Row(
+                                          children: [
+                                            Icon(Icons.bar_chart, size: 13, color: AppTheme.secondaryAccent),
+                                            SizedBox(width: 5),
+                                            Expanded(
+                                              child: Text(
+                                                'Tap to view Delivery KPIs & Payout Due',
+                                                style: TextStyle(color: AppTheme.secondaryAccent, fontSize: 11, fontWeight: FontWeight.w600),
+                                              ),
+                                            ),
+                                            Icon(Icons.chevron_right, size: 16, color: AppTheme.secondaryAccent),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                          ],
+                        ),
                       ),
-                  ],
-                ),
-              ),
-            ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildBadge(String label, String value) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _tagChip(IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppTheme.borderLight),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 9), overflow: TextOverflow.ellipsis),
-          Text(value, style: const TextStyle(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
+          Icon(icon, size: 11, color: color),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600)),
         ],
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.embedded) {
+      return _buildBody();
+    }
+
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: AppBar(
+        title: const Text('DELIVERY PARTNERS'),
+        backgroundColor: AppTheme.surfaceColor,
+        foregroundColor: AppTheme.textPrimary,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: AppTheme.textPrimary),
+            onPressed: _loadPartners,
+            tooltip: 'Refresh Riders',
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6, top: 8, bottom: 8),
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successText, foregroundColor: Colors.white),
+              onPressed: () {
+                Navigator.push(context, MaterialPageRoute(builder: (ctx) => const RiderHisabScreen())).then((_) => _loadPartners());
+              },
+              icon: const Icon(Icons.payments, size: 15),
+              label: const Text('Rider Hisab', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 10, top: 8, bottom: 8),
+            child: ElevatedButton.icon(
+              onPressed: _showAddPartnerDialog,
+              icon: const Icon(Icons.add, size: 15),
+              label: const Text('Add Rider', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
+      ),
+      body: _buildBody(),
     );
   }
 }

@@ -3,13 +3,17 @@ import '../models/app_notification.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/dark_loading_widgets.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/web_responsive_layout.dart';
 import 'admin_order_dispatch_screen.dart';
 import 'restaurant_applications_screen.dart';
 import 'rider_hisab_screen.dart';
 
 class NotificationsInboxScreen extends StatefulWidget {
-  const NotificationsInboxScreen({super.key});
+  final bool embedded;
+
+  const NotificationsInboxScreen({super.key, this.embedded = false});
 
   @override
   State<NotificationsInboxScreen> createState() => _NotificationsInboxScreenState();
@@ -21,6 +25,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
 
   List<AppNotification> _notifications = [];
   bool _isLoading = true;
+  bool _isRefreshing = false;
   bool _isMarkingAllRead = false;
 
   @override
@@ -30,17 +35,28 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
   }
 
   Future<void> _loadNotifications() async {
-    setState(() => _isLoading = true);
+    if (_notifications.isEmpty) {
+      setState(() => _isLoading = true);
+    } else {
+      setState(() => _isRefreshing = true);
+    }
+
     try {
       final fetched = await _apiService.fetchNotifications(page: 0, size: 40);
       if (mounted) {
         setState(() {
           _notifications = fetched;
           _isLoading = false;
+          _isRefreshing = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isRefreshing = false;
+        });
+      }
     }
   }
 
@@ -59,10 +75,12 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
       await _apiService.markAllNotificationsRead();
       await _notificationService.refreshUnreadCount();
       if (mounted) {
-        _loadNotifications();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('All notifications marked as read!'), backgroundColor: AppTheme.successText),
-        );
+        await _loadNotifications();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('All notifications marked as read!'), backgroundColor: AppTheme.successText),
+          );
+        }
       }
     } catch (_) {}
     if (mounted) setState(() => _isMarkingAllRead = false);
@@ -72,7 +90,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
     final status = notification.status;
     final orderId = notification.orderId;
 
-    if (orderId != null && orderId.isNotEmpty ||
+    if ((orderId != null && orderId.isNotEmpty) ||
         status == 'PLACED' ||
         status == 'ACCEPTED' ||
         status == 'RIDER_ASSIGNED' ||
@@ -102,22 +120,168 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
     }
   }
 
+  Widget _buildBody() {
+    return Column(
+      children: [
+        if (widget.embedded)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 560;
+              return Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 24, vertical: 12),
+                decoration: const BoxDecoration(
+                  color: AppTheme.surfaceColor,
+                  border: Border(bottom: BorderSide(color: AppTheme.borderLight)),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.notifications_active, color: AppTheme.secondaryAccent, size: 22),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('NOTIFICATION ALERTS', style: TextStyle(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
+                            if (!compact)
+                              const Text('Live order events, shop onboarding requests & rider payout alerts', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                          ],
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _isMarkingAllRead ? null : _markAllRead,
+                          icon: _isMarkingAllRead
+                              ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.secondaryAccent))
+                              : const Icon(Icons.done_all, size: 16, color: AppTheme.secondaryAccent),
+                          label: Text(compact ? 'Read All' : 'Mark All Read', style: const TextStyle(color: AppTheme.secondaryAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.refresh, color: AppTheme.textPrimary),
+                          onPressed: _loadNotifications,
+                          tooltip: 'Refresh',
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        TopSyncProgressBar(active: _isRefreshing, label: 'Refreshing notifications...'),
+        Expanded(
+          child: _isLoading && _notifications.isEmpty
+              ? const DarkPulseLoader(
+                  message: 'Loading alert inbox...',
+                  subMessage: 'Syncing platform notifications',
+                )
+              : RefreshIndicator(
+                  color: AppTheme.secondaryAccent,
+                  backgroundColor: AppTheme.surfaceColor,
+                  onRefresh: _loadNotifications,
+                  child: _notifications.isEmpty
+                      ? ListView(
+                          children: const [
+                            SizedBox(height: 120),
+                            Center(child: Text('No notification alerts yet.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13))),
+                          ],
+                        )
+                      : SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: WebPageBody(
+                            child: ResponsiveGrid(
+                              maxColumns: 2,
+                              children: _notifications.map((item) {
+                                final isRead = item.isRead;
+                                return GlassContainer(
+                                  borderRadius: 14,
+                                  padding: const EdgeInsets.all(14),
+                                  color: isRead ? AppTheme.surfaceColor : AppTheme.infoBg.withValues(alpha: 0.6),
+                                  borderColor: isRead ? AppTheme.borderLight : AppTheme.primaryAccent.withValues(alpha: 0.5),
+                                  onTap: () => _markRead(item),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 18,
+                                        backgroundColor: isRead ? AppTheme.surfaceElevated : AppTheme.primaryAccent.withValues(alpha: 0.25),
+                                        child: Icon(
+                                          Icons.notifications,
+                                          size: 18,
+                                          color: isRead ? AppTheme.textSecondary : AppTheme.secondaryAccent,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    item.title,
+                                                    style: TextStyle(
+                                                      color: AppTheme.textPrimary,
+                                                      fontSize: 13,
+                                                      fontWeight: isRead ? FontWeight.w600 : FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Text(
+                                                  _formatShortTimestamp(item.createdAt),
+                                                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              item.message,
+                                              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ),
+                ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.embedded) return _buildBody();
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         title: const Text('NOTIFICATION ALERTS'),
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surfaceColor,
         foregroundColor: AppTheme.textPrimary,
-        elevation: 0.5,
         actions: [
           TextButton.icon(
             onPressed: _isMarkingAllRead ? null : _markAllRead,
             icon: _isMarkingAllRead
-                ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.done_all, size: 16, color: AppTheme.primaryAccent),
-            label: const Text('Mark All Read', style: TextStyle(color: AppTheme.primaryAccent, fontSize: 11, fontWeight: FontWeight.bold)),
+                ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.secondaryAccent))
+                : const Icon(Icons.done_all, size: 16, color: AppTheme.secondaryAccent),
+            label: const Text('Mark All Read', style: TextStyle(color: AppTheme.secondaryAccent, fontSize: 11, fontWeight: FontWeight.bold)),
           ),
           IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.textPrimary),
@@ -126,145 +290,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(color: AppTheme.primaryAccent),
-                  SizedBox(height: 16),
-                  Text('Loading admin alerts inbox...', style: TextStyle(color: AppTheme.textSecondary)),
-                ],
-              ),
-            )
-          : RefreshIndicator(
-              color: AppTheme.primaryAccent,
-              onRefresh: _loadNotifications,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Recent Alerts (${_notifications.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.textPrimary)),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-
-                    if (_notifications.isEmpty)
-                      GlassContainer(
-                        borderRadius: 12,
-                        padding: const EdgeInsets.all(24),
-                        child: const Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.notifications_off_outlined, size: 48, color: AppTheme.textSecondary),
-                              SizedBox(height: 12),
-                              Text('No notification alerts in inbox.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
-                            ],
-                          ),
-                        ),
-                      )
-                    else
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _notifications.length,
-                        itemBuilder: (ctx, idx) {
-                          final item = _notifications[idx];
-
-                          IconData iconData = Icons.notifications_active;
-                          Color iconColor = AppTheme.primaryAccent;
-
-                          if (item.status == 'PLACED' || item.status == 'ACCEPTED') {
-                            iconData = Icons.delivery_dining;
-                            iconColor = const Color(0xFFD97706);
-                          } else if (item.status == 'APPLICATION_PENDING') {
-                            iconData = Icons.storefront;
-                            iconColor = AppTheme.primaryAccent;
-                          } else if (item.status.contains('RIDER')) {
-                            iconData = Icons.two_wheeler;
-                            iconColor = AppTheme.successText;
-                          }
-
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: GlassContainer(
-                              borderRadius: 12,
-                              padding: const EdgeInsets.all(12),
-                              color: item.isRead ? Colors.white : const Color(0xFFEFF6FF),
-                              onTap: () => _markRead(item),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  CircleAvatar(
-                                    backgroundColor: iconColor.withValues(alpha: 0.1),
-                                    radius: 18,
-                                    child: Icon(iconData, color: iconColor, size: 18),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                item.title,
-                                                style: TextStyle(
-                                                  color: AppTheme.textPrimary,
-                                                  fontSize: 13,
-                                                  fontWeight: item.isRead ? FontWeight.w600 : FontWeight.bold,
-                                                ),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            if (!item.isRead)
-                                              Container(
-                                                width: 8,
-                                                height: 8,
-                                                margin: const EdgeInsets.only(left: 6),
-                                                decoration: const BoxDecoration(
-                                                  color: AppTheme.primaryAccent,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          item.message,
-                                          style: TextStyle(
-                                            color: item.isRead ? AppTheme.textSecondary : AppTheme.textPrimary,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          _formatShortTimestamp(item.createdAt),
-                                          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 9),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Icon(Icons.chevron_right, size: 18, color: AppTheme.textSecondary),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            ),
+      body: _buildBody(),
     );
   }
 }

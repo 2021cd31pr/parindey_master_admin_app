@@ -106,7 +106,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F6FA),
+            color: AppTheme.surfaceElevated,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppTheme.borderLight),
           ),
@@ -277,7 +277,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
             height: 100,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F6FA),
+              color: AppTheme.surfaceElevated,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppTheme.borderLight),
             ),
@@ -307,7 +307,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
                         fit: BoxFit.cover,
                         errorBuilder: (ctx, err, stack) => Container(
                           height: 60,
-                          color: const Color(0xFFF5F6FA),
+                          color: AppTheme.surfaceElevated,
                           alignment: Alignment.center,
                           child: const Text('Image preview unavailable', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                         ),

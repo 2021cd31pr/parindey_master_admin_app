@@ -156,7 +156,7 @@ class _ManageCredentialsDialogState extends State<ManageCredentialsDialog> {
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surfaceColor,
         child: Container(
           width: 480,
           padding: const EdgeInsets.all(20),
@@ -255,7 +255,7 @@ class _ManageCredentialsDialogState extends State<ManageCredentialsDialog> {
                           padding: const EdgeInsets.all(12),
                           margin: const EdgeInsets.only(bottom: 14),
                           decoration: BoxDecoration(
-                            color: hasAccount ? const Color(0xFFF8FAFC) : AppTheme.warningBg,
+                            color: hasAccount ? AppTheme.surfaceElevated : AppTheme.warningBg,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: AppTheme.borderLight),
                           ),

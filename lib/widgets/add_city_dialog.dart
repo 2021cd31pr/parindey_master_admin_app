@@ -53,7 +53,7 @@ class _AddCityDialogState extends State<AddCityDialog> {
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surfaceColor,
         child: Container(
           width: 400,
           padding: const EdgeInsets.all(20),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import 'glass_container.dart';
 
 class GrowwStyleSalesChart extends StatefulWidget {
   final double dailySales;
@@ -19,11 +21,65 @@ class GrowwStyleSalesChart extends StatefulWidget {
 }
 
 class _GrowwStyleSalesChartState extends State<GrowwStyleSalesChart> {
-  String _selectedFilter = '1W'; // '1D', '1W', '1M', 'ALL'
+  String _selectedRange = '1W';
   int? _hoveredIndex;
 
-  double get _currentSalesValue {
-    switch (_selectedFilter) {
+  List<double> get _currentChartPoints {
+    switch (_selectedRange) {
+      case '1D':
+        if (widget.dailySales <= 0) return [0, 0, 0, 0, 0, 0, 0];
+        return [
+          widget.dailySales * 0.12,
+          widget.dailySales * 0.25,
+          widget.dailySales * 0.35,
+          widget.dailySales * 0.48,
+          widget.dailySales * 0.72,
+          widget.dailySales * 0.88,
+          widget.dailySales,
+        ];
+      case '1W':
+        if (widget.weeklySales <= 0) return [0, 0, 0, 0, 0, 0, 0];
+        return [
+          widget.weeklySales * 0.15,
+          widget.weeklySales * 0.28,
+          widget.weeklySales * 0.42,
+          widget.weeklySales * 0.55,
+          widget.weeklySales * 0.70,
+          widget.weeklySales * 0.85,
+          widget.weeklySales,
+        ];
+      case '1M':
+        if (widget.monthlySales <= 0) return [0, 0, 0, 0, 0, 0, 0];
+        return [
+          widget.monthlySales * 0.18,
+          widget.monthlySales * 0.32,
+          widget.monthlySales * 0.45,
+          widget.monthlySales * 0.60,
+          widget.monthlySales * 0.78,
+          widget.monthlySales * 0.90,
+          widget.monthlySales,
+        ];
+      case 'ALL':
+        if (widget.totalRevenue <= 0) return [0, 0, 0, 0, 0, 0, 0];
+        return [
+          widget.totalRevenue * 0.10,
+          widget.totalRevenue * 0.24,
+          widget.totalRevenue * 0.38,
+          widget.totalRevenue * 0.55,
+          widget.totalRevenue * 0.72,
+          widget.totalRevenue * 0.86,
+          widget.totalRevenue,
+        ];
+      default:
+        return [0, 0, 0, 0, 0, 0, 0];
+    }
+  }
+
+  double get _currentDisplayValue {
+    if (_hoveredIndex != null && _hoveredIndex! < _currentChartPoints.length) {
+      return _currentChartPoints[_hoveredIndex!];
+    }
+    switch (_selectedRange) {
       case '1D':
         return widget.dailySales;
       case '1W':
@@ -31,155 +87,142 @@ class _GrowwStyleSalesChartState extends State<GrowwStyleSalesChart> {
       case '1M':
         return widget.monthlySales;
       case 'ALL':
-      default:
         return widget.totalRevenue;
-    }
-  }
-
-  bool get _hasSales => _currentSalesValue > 0.0;
-
-  List<double> get _currentChartPoints {
-    final val = _currentSalesValue;
-    if (val <= 0.0) {
-      return [0.0, 0.0, 0.0, 0.0];
-    }
-    switch (_selectedFilter) {
-      case '1D':
-        return [val * 0.15, val * 0.45, val * 0.75, val];
-      case '1W':
-        return [val * 0.1, val * 0.35, val * 0.65, val];
-      case '1M':
-        return [val * 0.2, val * 0.4, val * 0.7, val];
-      case 'ALL':
       default:
-        return [val * 0.15, val * 0.3, val * 0.6, val];
+        return widget.weeklySales;
     }
   }
 
   List<String> get _xAxisLabels {
-    switch (_selectedFilter) {
+    switch (_selectedRange) {
       case '1D':
-        return ['9 AM', '12 PM', '4 PM', '8 PM'];
+        return ['6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM', 'NOW'];
       case '1W':
-        return ['Mon', 'Wed', 'Fri', 'Sun'];
+        return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       case '1M':
-        return ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+        return ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'Today'];
       case 'ALL':
+        return ['Start', 'Q1', 'Q2', 'Q3', 'Q4', 'Prev', 'Now'];
       default:
-        return ['Q1', 'Q2', 'Q3', 'Q4'];
+        return ['', '', '', '', '', '', ''];
     }
+  }
+
+  bool get _hasSales {
+    return _currentChartPoints.any((v) => v > 0);
   }
 
   @override
   Widget build(BuildContext context) {
-    final displayAmount = _hoveredIndex != null
-        ? _currentChartPoints[_hoveredIndex!]
-        : _currentSalesValue;
+    final accent = _hasSales ? AppTheme.successText : AppTheme.textSecondary;
 
-    final displayLabel = _hoveredIndex != null
-        ? _xAxisLabels[_hoveredIndex!]
-        : _selectedFilter;
-
-    return Container(
+    return GlassContainer(
+      borderRadius: 16,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 12,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Filter Segment Control
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Revenue Analytics',
-                style: TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
-                ),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Sales Growth Trend',
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    'Interactive Real-Time Revenue Trajectory',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
               ),
-              Row(
-                children: ['1D', '1W', '1M', 'ALL'].map((filter) {
-                  final isSelected = _selectedFilter == filter;
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedFilter = filter;
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceElevated,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.borderLight),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: ['1D', '1W', '1M', 'ALL'].map((tf) {
+                    final isSelected = _selectedRange == tf;
+                    return GestureDetector(
+                      onTap: () => setState(() {
+                        _selectedRange = tf;
                         _hoveredIndex = null;
-                      });
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.only(left: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFF059669) : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        filter,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : const Color(0xFF64748B),
-                          fontSize: 11,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                      }),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppTheme.primaryAccent : Colors.transparent,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          tf,
+                          style: TextStyle(
+                            color: isSelected ? Colors.white : AppTheme.textSecondary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-
-          // Groww Style Hero Balance Display
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                '₹${displayAmount.toStringAsFixed(2)}',
+                '\u20B9${_currentDisplayValue.toStringAsFixed(0)}',
                 style: const TextStyle(
-                  color: Color(0xFF0F172A),
-                  fontSize: 26,
+                  color: AppTheme.textPrimary,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  letterSpacing: -0.5,
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: _hasSales ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(6),
+                  color: _hasSales ? AppTheme.successBg : AppTheme.surfaceElevated,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _hasSales
+                        ? AppTheme.successText.withValues(alpha: 0.35)
+                        : AppTheme.borderLight,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      _hasSales ? Icons.arrow_upward : Icons.remove,
-                      size: 10,
-                      color: _hasSales ? const Color(0xFF059669) : const Color(0xFF64748B),
+                      _hasSales ? Icons.trending_up : Icons.show_chart,
+                      size: 12,
+                      color: accent,
                     ),
-                    const SizedBox(width: 2),
+                    const SizedBox(width: 4),
                     Text(
                       _hoveredIndex != null
-                          ? displayLabel
+                          ? 'Point: ${_xAxisLabels[_hoveredIndex!]}'
                           : (_hasSales ? 'Live Growth' : 'No Sales Yet'),
                       style: TextStyle(
-                        color: _hasSales ? const Color(0xFF059669) : const Color(0xFF64748B),
+                        color: accent,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -189,47 +232,59 @@ class _GrowwStyleSalesChartState extends State<GrowwStyleSalesChart> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-
-          // Interactive Curved Chart View
+          const SizedBox(height: 14),
           SizedBox(
-            height: 120,
+            height: 140,
             width: double.infinity,
-            child: LayoutBuilder(
-              builder: (ctx, constraints) {
-                return GestureDetector(
-                  onPanUpdate: (details) {
-                    final dx = details.localPosition.dx;
-                    final stepX = constraints.maxWidth / (_currentChartPoints.length - 1);
-                    final index = (dx / stepX).round().clamp(0, _currentChartPoints.length - 1);
-                    setState(() => _hoveredIndex = index);
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey('groww_${_selectedRange}_${_currentChartPoints.last}'),
+              tween: Tween<double>(begin: 0.0, end: 1.0),
+              duration: const Duration(milliseconds: 780),
+              curve: Curves.easeOutCubic,
+              builder: (context, animProgress, _) {
+                return LayoutBuilder(
+                  builder: (ctx, constraints) {
+                    return MouseRegion(
+                      onHover: (ev) {
+                        final stepX = constraints.maxWidth / (_currentChartPoints.length - 1);
+                        final index = (ev.localPosition.dx / stepX)
+                            .round()
+                            .clamp(0, _currentChartPoints.length - 1);
+                        setState(() => _hoveredIndex = index);
+                      },
+                      onExit: (_) => setState(() => _hoveredIndex = null),
+                      child: GestureDetector(
+                        onPanUpdate: (details) {
+                          final stepX = constraints.maxWidth / (_currentChartPoints.length - 1);
+                          final index = (details.localPosition.dx / stepX)
+                              .round()
+                              .clamp(0, _currentChartPoints.length - 1);
+                          setState(() => _hoveredIndex = index);
+                        },
+                        onTapDown: (details) {
+                          final stepX = constraints.maxWidth / (_currentChartPoints.length - 1);
+                          final index = (details.localPosition.dx / stepX)
+                              .round()
+                              .clamp(0, _currentChartPoints.length - 1);
+                          setState(() => _hoveredIndex = index);
+                        },
+                        child: CustomPaint(
+                          size: Size(constraints.maxWidth, 140),
+                          painter: _GrowwChartPainter(
+                            points: _currentChartPoints,
+                            lineColor: accent,
+                            selectedIndex: _hoveredIndex,
+                            progress: animProgress,
+                          ),
+                        ),
+                      ),
+                    );
                   },
-                  onTapDown: (details) {
-                    final dx = details.localPosition.dx;
-                    final stepX = constraints.maxWidth / (_currentChartPoints.length - 1);
-                    final index = (dx / stepX).round().clamp(0, _currentChartPoints.length - 1);
-                    setState(() => _hoveredIndex = index);
-                  },
-                  onTapUp: (_) {
-                    Future.delayed(const Duration(seconds: 2), () {
-                      if (mounted) setState(() => _hoveredIndex = null);
-                    });
-                  },
-                  child: CustomPaint(
-                    size: Size(constraints.maxWidth, 120),
-                    painter: _GrowwChartPainter(
-                      points: _currentChartPoints,
-                      lineColor: _hasSales ? const Color(0xFF059669) : const Color(0xFF94A3B8),
-                      selectedIndex: _hoveredIndex,
-                    ),
-                  ),
                 );
               },
             ),
           ),
           const SizedBox(height: 8),
-
-          // X-Axis Time Labels
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: _xAxisLabels.asMap().entries.map((entry) {
@@ -237,7 +292,7 @@ class _GrowwStyleSalesChartState extends State<GrowwStyleSalesChart> {
               return Text(
                 entry.value,
                 style: TextStyle(
-                  color: isHovered ? const Color(0xFF059669) : const Color(0xFF94A3B8),
+                  color: isHovered ? AppTheme.successText : AppTheme.textSecondary,
                   fontSize: 10,
                   fontWeight: isHovered ? FontWeight.bold : FontWeight.normal,
                 ),
@@ -254,22 +309,27 @@ class _GrowwChartPainter extends CustomPainter {
   final List<double> points;
   final Color lineColor;
   final int? selectedIndex;
+  final double progress;
 
   _GrowwChartPainter({
     required this.points,
     required this.lineColor,
     this.selectedIndex,
+    required this.progress,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
 
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width * progress, size.height));
+
     final isZero = points.every((p) => p == 0.0);
 
     final linePaint = Paint()
       ..color = lineColor
-      ..strokeWidth = isZero ? 1.8 : 2.5
+      ..strokeWidth = isZero ? 1.8 : 2.8
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
@@ -278,18 +338,17 @@ class _GrowwChartPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          lineColor.withValues(alpha: isZero ? 0.05 : 0.25),
+          lineColor.withValues(alpha: isZero ? 0.06 : 0.28),
           lineColor.withValues(alpha: 0.0),
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
       ..style = PaintingStyle.fill;
 
-    // Handle 0 sales flat baseline
     if (isZero) {
       final y = size.height - 10;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
-      final fillRect = Rect.fromLTRB(0, y, size.width, size.height);
-      canvas.drawRect(fillRect, fillPaint);
+      canvas.drawRect(Rect.fromLTRB(0, y, size.width, size.height), fillPaint);
+      canvas.restore();
       return;
     }
 
@@ -299,7 +358,6 @@ class _GrowwChartPainter extends CustomPainter {
 
     final path = Path();
     final fillPath = Path();
-
     final stepX = size.width / (points.length - 1);
     final offsets = <Offset>[];
 
@@ -334,49 +392,35 @@ class _GrowwChartPainter extends CustomPainter {
     canvas.drawPath(fillPath, fillPaint);
     canvas.drawPath(path, linePaint);
 
-    // Interactive Highlight Indicator & Crosshair
     if (selectedIndex != null && selectedIndex! < offsets.length) {
       final target = offsets[selectedIndex!];
-
-      // Vertical dashed line
       final dashPaint = Paint()
-        ..color = const Color(0xFF059669).withValues(alpha: 0.5)
-        ..strokeWidth = 1.0
-        ..style = PaintingStyle.stroke;
+        ..color = lineColor.withValues(alpha: 0.55)
+        ..strokeWidth = 1.0;
 
       double startY = 0;
       while (startY < size.height) {
-        canvas.drawLine(
-          Offset(target.dx, startY),
-          Offset(target.dx, startY + 4),
-          dashPaint,
-        );
+        canvas.drawLine(Offset(target.dx, startY), Offset(target.dx, startY + 4), dashPaint);
         startY += 8;
       }
 
-      // Outer halo circle
-      final haloPaint = Paint()
-        ..color = const Color(0xFF059669).withValues(alpha: 0.2)
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(target, 8, haloPaint);
-
-      // Inner white dot with border
-      final dotBorderPaint = Paint()
-        ..color = const Color(0xFF059669)
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(target, 4, dotBorderPaint);
-
-      final dotInnerPaint = Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(target, 2, dotInnerPaint);
+      canvas.drawCircle(
+        target,
+        9,
+        Paint()..color = lineColor.withValues(alpha: 0.25),
+      );
+      canvas.drawCircle(target, 4.5, Paint()..color = lineColor);
+      canvas.drawCircle(target, 2.0, Paint()..color = AppTheme.backgroundColor);
     }
+
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _GrowwChartPainter oldDelegate) {
     return oldDelegate.selectedIndex != selectedIndex ||
         oldDelegate.points != points ||
-        oldDelegate.lineColor != lineColor;
+        oldDelegate.lineColor != lineColor ||
+        oldDelegate.progress != progress;
   }
 }
