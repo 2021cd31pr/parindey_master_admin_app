@@ -58,13 +58,13 @@ class _RecordHotelPayoutDialogState extends State<RecordHotelPayoutDialog> {
   String? _toIsoStart(String? yyyyMmDd) {
     if (yyyyMmDd == null || yyyyMmDd.isEmpty) return null;
     if (yyyyMmDd.contains('T')) return yyyyMmDd;
-    return '${yyyyMmDd}T00:00:00Z';
+    return '${yyyyMmDd}T00:00:00+05:30';
   }
 
   String? _toIsoEnd(String? yyyyMmDd) {
     if (yyyyMmDd == null || yyyyMmDd.isEmpty) return null;
     if (yyyyMmDd.contains('T')) return yyyyMmDd;
-    return '${yyyyMmDd}T23:59:59Z';
+    return '${yyyyMmDd}T23:59:59+05:30';
   }
 
   Future<void> _submit() async {
@@ -121,10 +121,19 @@ class _RecordHotelPayoutDialogState extends State<RecordHotelPayoutDialog> {
           payouts: [result.payout, ...widget.accounting.payouts],
         );
 
+        final allOrdersForBill = await _apiService.fetchAllHotelOrdersAccounting(
+          restaurantId: widget.accounting.restaurantId,
+          fromDate: result.payout.periodFrom ?? _toIsoStart(widget.fromDate),
+          toDate: result.payout.periodTo ?? _toIsoEnd(widget.toDate),
+        );
+        final settledOrders = allOrdersForBill
+            .where((o) => o.status.toUpperCase() != 'CANCELLED')
+            .toList();
+
         final pdfBytes = await PdfBillGenerator.buildHotelPayoutBillPdf(
           accounting: updatedAccounting,
           payout: result.payout,
-          orders: widget.accounting.orders,
+          orders: settledOrders,
         );
         final safeBill =
             result.payout.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');

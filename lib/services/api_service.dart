@@ -762,6 +762,36 @@ class ApiService {
     }
   }
 
+  /// Fetch every page of hotel accounting orders in scope (backend caps size at 100/page).
+  Future<List<HotelOrderItem>> fetchAllHotelOrdersAccounting({
+    required String restaurantId,
+    String? status,
+    String? fromDate,
+    String? toDate,
+  }) async {
+    final first = await fetchHotelOrdersAccounting(
+      restaurantId: restaurantId,
+      status: status,
+      fromDate: fromDate,
+      toDate: toDate,
+      page: 0,
+      size: 100,
+    );
+    final all = <HotelOrderItem>[...first.orders];
+    for (int page = 1; page < first.totalPages; page++) {
+      final next = await fetchHotelOrdersAccounting(
+        restaurantId: restaurantId,
+        status: status,
+        fromDate: fromDate,
+        toDate: toDate,
+        page: page,
+        size: 100,
+      );
+      all.addAll(next.orders);
+    }
+    return all;
+  }
+
   /// 23. GET /api/v1/admin/delivery-partners/accounting
   Future<AdminAllRidersAccountingResponse> fetchRidersAccountingSummary({
     String? cityId,

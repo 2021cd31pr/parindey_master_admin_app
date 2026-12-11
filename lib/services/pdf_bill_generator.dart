@@ -239,12 +239,108 @@ class PdfBillGenerator {
     return doc.save();
   }
 
+  static double _round2(double value) => (value * 100.0).roundToDouble() / 100.0;
+
+  static List<double> allocateItemPayouts(HotelOrderItem order) {
+    final items = order.items;
+    if (items.isEmpty) return const [];
+    final totalPayout = _round2(order.payableToHotel < 0 ? 0.0 : order.payableToHotel);
+    final weights = items
+        .map((item) => item.subtotal > 0 ? item.subtotal : (item.unitPrice * item.quantity))
+        .toList();
+    final totalWeight = weights.fold<double>(0.0, (sum, w) => sum + (w > 0 ? w : 0.0));
+
+    final allocated = <double>[];
+    double running = 0.0;
+    for (int i = 0; i < items.length; i++) {
+      if (i == items.length - 1) {
+        final remainder = _round2(totalPayout - running);
+        allocated.add(remainder < 0 ? 0.0 : remainder);
+      } else {
+        final share = totalWeight > 0
+            ? ((weights[i] > 0 ? weights[i] : 0.0) / totalWeight)
+            : (1.0 / items.length);
+        final amt = _round2(totalPayout * share);
+        running = _round2(running + amt);
+        allocated.add(amt);
+      }
+    }
+    return allocated;
+  }
+
+  static List<List<String>> buildHotelPayoutSummaryRows({
+    required AdminHotelAccountingResponse accounting,
+    required HotelPayoutDto payout,
+    required List<HotelOrderItem> settledOrders,
+  }) {
+    final listedPayableTotal = _round2(
+      settledOrders.fold<double>(0.0, (sum, o) => sum + o.payableToHotel),
+    );
+    final effectiveOrdersCount =
+        payout.ordersCount > 0 ? payout.ordersCount : settledOrders.length;
+    final effectivePeriodPayable =
+        payout.netPayableAtBilling > 0 ? payout.netPayableAtBilling : listedPayableTotal;
+    final remainingAfterAll = accounting.lifetimePendingAmountToGive;
+
+    return [
+      ['Orders Count in Settlement Scope', '$effectiveOrdersCount Orders'],
+      ['Total Hotel Payable for Orders in Scope', _rs(effectivePeriodPayable)],
+      ['AMOUNT PAID IN THIS BILL (${payout.paymentMode})', _rs(payout.amount)],
+      ['Cumulative Payable Earned by Hotel', _rs(accounting.lifetimeEarnedPayable)],
+      ['Cumulative Amount Paid to Hotel', _rs(accounting.lifetimePaidToHotel)],
+      ['NET PENDING PAYABLE BALANCE', _rs(remainingAfterAll)],
+    ];
+  }
+
+  static List<List<String>> buildHotelPayoutOrderRows(List<HotelOrderItem> orders) {
+    final settledOrders = orders
+        .where((o) => o.status.toUpperCase() != 'CANCELLED')
+        .toList();
+    final listedPayableTotal = _round2(
+      settledOrders.fold<double>(0.0, (sum, o) => sum + o.payableToHotel),
+    );
+
+    return <List<String>>[
+      ...settledOrders.map((o) {
+        final shortId =
+            o.orderId.length > 8 ? o.orderId.substring(0, 8).toUpperCase() : o.orderId;
+        final dateStr = _fmtIsoShort(o.createdAt);
+        final statusLabel = o.status.toUpperCase();
+        String itemsBreakdown;
+        if (o.items.isNotEmpty) {
+          final itemAmounts = allocateItemPayouts(o);
+          final lines = <String>[];
+          for (int i = 0; i < o.items.length; i++) {
+            final item = o.items[i];
+            lines.add('${item.quantity}x ${item.dishName} - ${_rs(itemAmounts[i])}');
+          }
+          itemsBreakdown = lines.join('\n');
+        } else {
+          final fallbackName = o.itemsSummary.isNotEmpty ? o.itemsSummary : 'Order Items';
+          itemsBreakdown = '$fallbackName - ${_rs(o.payableToHotel)}';
+        }
+        return [
+          '#$shortId\n$dateStr\n[$statusLabel]',
+          itemsBreakdown,
+          _rs(o.payableToHotel),
+        ];
+      }),
+      if (settledOrders.isNotEmpty)
+        [
+          'TOTAL (${settledOrders.length} Orders)',
+          'Total Payable Amount for Listed Orders',
+          _rs(listedPayableTotal),
+        ],
+    ];
+  }
+
   static Future<Uint8List> buildHotelPayoutBillPdf({
     required AdminHotelAccountingResponse accounting,
     required HotelPayoutDto payout,
     List<HotelOrderItem> orders = const [],
+    bool compress = true,
   }) async {
-    final doc = pw.Document();
+    final doc = pw.Document(compress: compress);
     final now = DateTime.now();
 
     final periodFromStr = _fmtIsoShort(payout.periodFrom);
@@ -256,6 +352,15 @@ class PdfBillGenerator {
         : '$periodFromStr to $periodToStr';
 
     final remainingAfterAll = accounting.lifetimePendingAmountToGive;
+    final settledOrders = orders
+        .where((o) => o.status.toUpperCase() != 'CANCELLED')
+        .toList();
+    final summaryRows = buildHotelPayoutSummaryRows(
+      accounting: accounting,
+      payout: payout,
+      settledOrders: settledOrders,
+    );
+    final orderRows = buildHotelPayoutOrderRows(settledOrders);
 
     doc.addPage(
       pw.MultiPage(
@@ -277,7 +382,7 @@ class PdfBillGenerator {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      'PARINDEY PARTNER SETTLEMENT VOUCHER',
+                      'PARINDEY HOTEL SETTLEMENT STATEMENT',
                       style: pw.TextStyle(
                         color: PdfColors.white,
                         fontSize: 14,
@@ -286,7 +391,7 @@ class PdfBillGenerator {
                     ),
                     pw.SizedBox(height: 3),
                     pw.Text(
-                      'RESTAURANT PAYOUT BILL & RECEIPT',
+                      'RESTAURANT PAYOUT BILL & ITEMIZED ORDER RECEIPT',
                       style: const pw.TextStyle(color: PdfColors.grey300, fontSize: 10),
                     ),
                   ],
@@ -318,7 +423,7 @@ class PdfBillGenerator {
           ),
           pw.SizedBox(height: 14),
 
-          // Payee + Reference Details
+          // Payee + Settlement Details (no commission / extra fee details)
           pw.Container(
             padding: const pw.EdgeInsets.all(12),
             decoration: pw.BoxDecoration(
@@ -334,27 +439,49 @@ class PdfBillGenerator {
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text('PAYEE RESTAURANT', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700)),
+                      pw.Text(
+                        'PAYEE HOTEL / RESTAURANT',
+                        style: pw.TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
                       pw.SizedBox(height: 3),
-                      pw.Text(accounting.restaurantName, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
-                      pw.Text('${accounting.cityName}${accounting.address.isNotEmpty ? ' - ${accounting.address}' : ''}',
-                          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800)),
-                      pw.SizedBox(height: 2),
-                      pw.Text('Commission Plan: ${accounting.currentHotelCommissionPercent.toStringAsFixed(1)}%',
-                          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+                      pw.Text(
+                        accounting.restaurantName,
+                        style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.Text(
+                        '${accounting.cityName}${accounting.address.isNotEmpty ? ' - ${accounting.address}' : ''}',
+                        style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800),
+                      ),
                     ],
                   ),
                 ),
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
-                    pw.Text('SETTLEMENT DETAILS', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700)),
+                    pw.Text(
+                      'SETTLEMENT DETAILS',
+                      style: pw.TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.grey700,
+                      ),
+                    ),
                     pw.SizedBox(height: 3),
                     pw.Text('Period: $periodDisplay', style: const pw.TextStyle(fontSize: 9)),
                     if (payout.referenceNumber.isNotEmpty)
-                      pw.Text('Ref / UTR: ${payout.referenceNumber}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+                      pw.Text(
+                        'Ref / UTR: ${payout.referenceNumber}',
+                        style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
+                      ),
                     if (payout.notes.isNotEmpty)
-                      pw.Text('Notes: ${payout.notes}', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey800)),
+                      pw.Text(
+                        'Notes: ${payout.notes}',
+                        style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey800),
+                      ),
                   ],
                 ),
               ],
@@ -380,7 +507,7 @@ class PdfBillGenerator {
           pw.SizedBox(height: 16),
 
           pw.Text(
-            'SETTLEMENT BILL BREAKDOWN',
+            'SETTLEMENT SUMMARY',
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 6),
@@ -394,57 +521,44 @@ class PdfBillGenerator {
               1: pw.Alignment.centerRight,
             },
             headers: ['Description', 'Value / Amount (INR)'],
-            data: [
-              ['Orders Count in Settlement Scope', '${payout.ordersCount} Orders'],
-              ['Gross Food Sales in Scope', _rs(payout.grossFoodSales)],
-              ['Platform Commission Deducted', '- ${_rs(payout.commissionDeducted)}'],
-              ['Net Payable Earned at Billing', _rs(payout.netPayableAtBilling)],
-              ['AMOUNT PAID IN THIS BILL (${payout.paymentMode})', _rs(payout.amount)],
-              ['Cumulative Lifetime Earned by Restaurant', _rs(accounting.lifetimeEarnedPayable)],
-              ['Cumulative Lifetime Paid to Restaurant', _rs(accounting.lifetimePaidToHotel)],
-              ['NET PENDING PAYABLE BALANCE', _rs(remainingAfterAll)],
-            ],
+            data: summaryRows,
           ),
 
-          if (orders.isNotEmpty) ...[
-            pw.SizedBox(height: 18),
+          pw.SizedBox(height: 18),
+          pw.Text(
+            'ORDER-BY-ORDER DELIVERED ITEMS & HOTEL PAYABLE (${settledOrders.length} Orders)',
+            style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 6),
+          if (settledOrders.isEmpty)
             pw.Text(
-              'ORDER LEDGER SNAPSHOT (Up to ${orders.length > 35 ? 35 : orders.length} Recent Orders)',
-              style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 6),
+              'No delivered or active orders found in this settlement period.',
+              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+            )
+          else
             pw.TableHelper.fromTextArray(
               border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
               headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8.5),
               cellStyle: const pw.TextStyle(fontSize: 8.5),
-              cellAlignments: {
-                0: pw.Alignment.centerLeft,
-                1: pw.Alignment.centerLeft,
-                2: pw.Alignment.centerLeft,
-                3: pw.Alignment.centerRight,
-                4: pw.Alignment.centerRight,
-                5: pw.Alignment.centerRight,
+              columnWidths: {
+                0: const pw.FlexColumnWidth(1.35),
+                1: const pw.FlexColumnWidth(3.35),
+                2: const pw.FlexColumnWidth(1.15),
               },
-              headers: ['Order ID', 'Date', 'Status', 'Food Amt', 'Comm.', 'Hotel Payout'],
-              data: orders.take(35).map((o) {
-                final shortId = o.orderId.length > 8 ? o.orderId.substring(0, 8).toUpperCase() : o.orderId;
-                return [
-                  '#$shortId',
-                  _fmtIsoShort(o.createdAt),
-                  o.status,
-                  o.foodSubtotal.toStringAsFixed(2),
-                  o.hotelCommissionEarned.toStringAsFixed(2),
-                  o.payableToHotel.toStringAsFixed(2),
-                ];
-              }).toList(),
+              cellAlignments: {
+                0: pw.Alignment.topLeft,
+                1: pw.Alignment.topLeft,
+                2: pw.Alignment.topRight,
+              },
+              headers: ['Order ID & Date', 'Delivered Items (Item Name & Payable)', 'Order Payable'],
+              data: orderRows,
             ),
-          ],
 
           pw.SizedBox(height: 20),
           pw.Divider(color: PdfColors.grey400),
           pw.Text(
-            'Authorized system-generated Restaurant Payout Voucher by Parindey Master Admin.',
+            'Authorized Parindey Hotel Settlement Statement & Payment Receipt.',
             style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
           ),
         ],

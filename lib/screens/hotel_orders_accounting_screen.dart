@@ -185,10 +185,19 @@ class _HotelOrdersAccountingScreenState
     if (accounting == null) return;
     setState(() => _isMutating = true);
     try {
+      final allOrdersForBill = await _apiService.fetchAllHotelOrdersAccounting(
+        restaurantId: accounting.restaurantId,
+        fromDate: bill.periodFrom,
+        toDate: bill.periodTo,
+      );
+      final settledOrders = allOrdersForBill
+          .where((o) => o.status.toUpperCase() != 'CANCELLED')
+          .toList();
+
       final pdfBytes = await PdfBillGenerator.buildHotelPayoutBillPdf(
         accounting: accounting,
         payout: bill,
-        orders: _orders,
+        orders: settledOrders,
       );
       final safeBill =
           bill.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
