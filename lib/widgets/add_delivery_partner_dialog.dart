@@ -7,12 +7,14 @@ import '../theme/app_theme.dart';
 
 class AddDeliveryPartnerDialog extends StatefulWidget {
   final List<City> cities;
+  final Future<List<City>> Function() loadCities;
   final String? initialCityId;
   final VoidCallback onPartnerCreated;
 
   const AddDeliveryPartnerDialog({
     super.key,
     required this.cities,
+    required this.loadCities,
     this.initialCityId,
     required this.onPartnerCreated,
   });
@@ -34,16 +36,43 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
   String _upiId = '';
   int _age = 24;
   bool _isSubmitting = false;
+  List<City> _cities = [];
+  bool _isLoadingCities = false;
+  String? _cityLoadMessage;
 
   @override
   void initState() {
     super.initState();
-    if (widget.cities.isNotEmpty) {
-      if (widget.initialCityId != null && widget.cities.any((c) => c.id == widget.initialCityId)) {
-        _selectedCityId = widget.initialCityId;
-      } else {
-        _selectedCityId = widget.cities.first.id;
-      }
+    _setCities(widget.cities);
+    if (_cities.isEmpty) _loadCities();
+  }
+
+  void _setCities(List<City> cities) {
+    _cities = cities;
+    _selectedCityId = cities.any((city) => city.id == widget.initialCityId)
+        ? widget.initialCityId
+        : cities.firstOrNull?.id;
+  }
+
+  Future<void> _loadCities() async {
+    setState(() {
+      _isLoadingCities = true;
+      _cityLoadMessage = null;
+    });
+    try {
+      final cities = await widget.loadCities();
+      if (!mounted) return;
+      setState(() {
+        _setCities(cities);
+        _isLoadingCities = false;
+        if (cities.isEmpty) _cityLoadMessage = 'No operating cities found.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingCities = false;
+        _cityLoadMessage = 'Could not load operating cities.';
+      });
     }
   }
 
@@ -211,24 +240,42 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Operating City Dropdown
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedCityId,
-                    decoration: InputDecoration(
-                      labelText: 'Assigned Operating City*',
-                      prefixIcon: const Icon(Icons.location_city, size: 18, color: AppTheme.textSecondary),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  if (_isLoadingCities)
+                    const ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      title: Text('Loading operating cities…'),
+                    )
+                  else if (_cityLoadMessage case final message?)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(message),
+                      trailing: TextButton(
+                        onPressed: _loadCities,
+                        child: const Text('Retry'),
+                      ),
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      initialValue: _selectedCityId,
+                      decoration: InputDecoration(
+                        labelText: 'Assigned Operating City*',
+                        prefixIcon: const Icon(Icons.location_city, size: 18, color: AppTheme.textSecondary),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      ),
+                      items: _cities.map((city) {
+                        return DropdownMenuItem<String>(
+                          value: city.id,
+                          child: Text(city.name, style: const TextStyle(fontSize: 13)),
+                        );
+                      }).toList(),
+                      validator: (v) => v == null || v.isEmpty ? 'Operating city is required' : null,
+                      onChanged: (v) => setState(() => _selectedCityId = v),
                     ),
-                    items: widget.cities.map((city) {
-                      return DropdownMenuItem<String>(
-                        value: city.id,
-                        child: Text(city.name, style: const TextStyle(fontSize: 13)),
-                      );
-                    }).toList(),
-                    validator: (v) => v == null || v.isEmpty ? 'Operating city is required' : null,
-                    onChanged: (v) => setState(() => _selectedCityId = v),
-                  ),
                   const SizedBox(height: 12),
 
                   // Vehicle Number & Driving License Row
@@ -316,7 +363,7 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          onPressed: _isSubmitting ? null : _submit,
+                          onPressed: _isSubmitting || _cities.isEmpty ? null : _submit,
                           icon: _isSubmitting
                               ? const SizedBox(
                                   width: 14,

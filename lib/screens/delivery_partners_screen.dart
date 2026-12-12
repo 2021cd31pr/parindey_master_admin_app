@@ -102,6 +102,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
       barrierDismissible: true,
       builder: (ctx) => AddDeliveryPartnerDialog(
         cities: _cities,
+        loadCities: _apiService.fetchCities,
         initialCityId: _selectedCityId,
         onPartnerCreated: _loadPartners,
       ),
