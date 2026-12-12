@@ -1,3 +1,4 @@
+import 'rider_collection_access.dart';
 import '../models/hotel_payout.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -557,11 +558,12 @@ class ApiService {
     required String vehicleNumber,
     required String drivingLicenseNumber,
     required int age,
+    String? upiId,
   }) async {
     final response = await _executeWithTimeout(
       () => _client.post(
         Uri.parse('$baseUrl/api/v1/admin/delivery-partners'),
-        headers: _headers,
+        headers: _collectionHeaders,
         body: json.encode({
           'name': name,
           'phone': phone,
@@ -569,6 +571,7 @@ class ApiService {
           'vehicleNumber': vehicleNumber,
           'drivingLicenseNumber': drivingLicenseNumber,
           'age': age,
+          if (upiId != null && upiId.isNotEmpty) 'upiId': upiId,
         }),
       ),
     );
@@ -588,6 +591,7 @@ class ApiService {
     required String vehicleNumber,
     required bool active,
     required bool available,
+    String? upiId,
   }) async {
     final response = await _executeWithTimeout(
       () => _client.put(
@@ -599,6 +603,7 @@ class ApiService {
           'vehicleNumber': vehicleNumber,
           'active': active,
           'available': available,
+          if (upiId != null && upiId.isNotEmpty) 'upiId': upiId,
         }),
       ),
     );
@@ -608,6 +613,41 @@ class ApiService {
     } else {
       throw Exception('Failed to update delivery partner [HTTP ${response.statusCode}]');
     }
+  }
+
+  bool get canManageCollections => collectionAccessKey != null;
+
+  Map<String, String> get _collectionHeaders {
+    final key = collectionAccessKey;
+    return {..._headers, if (key != null) 'X-Rider-Collection-Key': key};
+  }
+
+  Future<DeliveryPartner?> fetchCollectionPartner(String partnerId) async {
+    final suffix = canManageCollections ? '/collection-settlement' : '';
+    final response = await _executeWithTimeout(() => _client.get(
+      Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$partnerId$suffix'),
+      headers: _collectionHeaders,
+    ));
+    if (response.statusCode != 200) return null;
+    return DeliveryPartner.fromJson(jsonDecode(response.body));
+  }
+
+  Future<DeliveryPartner> updateCollectionPartner(
+    String partnerId, {
+    String? upiId, int? expectedPaise,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$partnerId');
+    final headers = _collectionHeaders;
+    final response = await _executeWithTimeout(() => expectedPaise == null
+        ? _client.put(uri, headers: headers, body: jsonEncode({'upiId': upiId}))
+        : _client.post(Uri.parse('$uri/collection-settlement'), headers: headers,
+            body: jsonEncode({'expectedPaise': expectedPaise})));
+    if (response.statusCode != 200) {
+      throw Exception(response.statusCode == 409
+          ? 'The balance changed. Refresh and confirm the amount again.'
+          : 'Could not save rider collection details (HTTP ${response.statusCode}).');
+    }
+    return DeliveryPartner.fromJson(jsonDecode(response.body));
   }
 
   /// 17. DELETE /api/v1/admin/delivery-partners/{partnerId}

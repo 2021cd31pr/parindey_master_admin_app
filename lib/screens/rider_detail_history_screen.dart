@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_kpi_graphs.dart';
 import '../widgets/dark_loading_widgets.dart';
+import '../services/rider_collection_access.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/record_rider_payout_dialog.dart';
 import '../widgets/web_responsive_layout.dart';
@@ -33,6 +34,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
   late TabController _tabController;
 
   AdminRiderAccountingResponse? _accountingData;
+  DeliveryPartner? _collectionPartner;
   List<HotelOrderItem> _orders = [];
   List<RiderPayoutDto> _payouts = [];
   bool _isLoading = true;
@@ -54,6 +56,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _collectionPartner = widget.initialPartner;
     _loadRiderAccounting(page: 0);
   }
 
@@ -91,8 +94,11 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
         size: 20,
       );
 
+      final partner = isLoadMore ? _collectionPartner
+          : await _apiService.fetchCollectionPartner(widget.partnerId);
       if (mounted) {
         setState(() {
+          _collectionPartner = partner;
           _accountingData = fetched;
           if (isLoadMore) {
             _orders.addAll(fetched.orders);
@@ -155,6 +161,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
       _fromDate = fDate;
       _toDate = tDate;
     });
+    _collectionPartner = widget.initialPartner;
     _loadRiderAccounting(page: 0);
   }
 
@@ -228,6 +235,54 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
       } finally {
         if (mounted) setState(() => _isMutating = false);
       }
+    }
+  }
+
+  Future<void> _updateCollection({required bool settle}) async {
+    final partner = _collectionPartner;
+    if (partner == null || _isMutating) return;
+    var upiId = partner.upiId;
+    final amount = (partner.unsettledCollectionPaise / 100).toStringAsFixed(2);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => AlertDialog(
+          title: Text(settle ? 'Settle rider collections' : 'Rider UPI ID'),
+          content: settle
+              ? Text('Confirm that you received ₹$amount from ${partner.name}.')
+              : TextFormField(
+                  initialValue: upiId,
+                  decoration: const InputDecoration(labelText: 'UPI ID'),
+                  onChanged: (value) => update(() => upiId = value.trim()),
+                ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: settle || validRiderUpiId(upiId) ? () => Navigator.pop(ctx, true) : null,
+              child: Text(settle ? 'Confirm settlement' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => _isMutating = true);
+    try {
+      final updated = await _apiService.updateCollectionPartner(
+        partner.id, upiId: settle ? null : upiId,
+        expectedPaise: settle ? partner.unsettledCollectionPaise : null,
+      );
+      if (!mounted) return;
+      setState(() => _collectionPartner = updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(settle ? 'Rider collections settled.' : 'Rider UPI ID updated.')),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+      }
+    } finally {
+      if (mounted) setState(() => _isMutating = false);
     }
   }
 
@@ -473,7 +528,36 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                               ),
                                             ],
                                           ),
+                                          if (_collectionPartner case final partner?) ...[
+                                            const SizedBox(height: 12),
+                                            ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: Icon(partner.settlementRequired ? Icons.lock_outline : Icons.account_balance_wallet_outlined),
+                                              title: Text(partner.settlementRequired
+                                                  ? 'Settlement required · new orders paused'
+                                                  : 'Rider collections'),
+                                              subtitle: Text(_apiService.canManageCollections
+                                                  ? '₹${(partner.unsettledCollectionPaise / 100).toStringAsFixed(2)} unsettled · UPI ${partner.upiId.isEmpty ? "unassigned" : partner.upiId}'
+                                                  : 'Open the private Master Admin link to manage collections.'),
+                                            ),
+                                            if (_apiService.canManageCollections)
+                                            Wrap(
+                                              spacing: 12,
+                                              children: [
+                                                OutlinedButton(
+                                                  onPressed: _isMutating ? null : () => _updateCollection(settle: false),
+                                                  child: const Text('Edit UPI ID'),
+                                                ),
+                                                FilledButton(
+                                                  onPressed: _isMutating || partner.unsettledCollectionPaise == 0
+                                                      ? null : () => _updateCollection(settle: true),
+                                                  child: const Text('Confirm settlement'),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
                                           const SizedBox(height: 12),
+
                                           const Divider(color: AppTheme.borderLight, height: 1),
                                           const SizedBox(height: 10),
                                           Row(

@@ -1,3 +1,4 @@
+import '../services/rider_collection_access.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../models/city.dart';
@@ -30,6 +31,7 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
   String? _selectedCityId;
   String _vehicleNumber = '';
   String _drivingLicenseNumber = '';
+  String _upiId = '';
   int _age = 24;
   bool _isSubmitting = false;
 
@@ -60,6 +62,14 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
         return;
       }
 
+      final cleanUpi = _upiId.trim();
+      if (!_apiService.canManageCollections) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Open Master Admin using the private launch link to set a rider UPI ID.')),
+        );
+        return;
+      }
+
       setState(() => _isSubmitting = true);
 
       try {
@@ -70,6 +80,7 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
           vehicleNumber: _vehicleNumber,
           drivingLicenseNumber: _drivingLicenseNumber,
           age: _age,
+          upiId: cleanUpi,
         );
 
         if (mounted) {
@@ -77,7 +88,7 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
           widget.onPartnerCreated();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Delivery Partner "$_name" registered successfully!'),
+              content: Text('Delivery Partner "$_name" registered with UPI ID: $cleanUpi!'),
               backgroundColor: AppTheme.successText,
             ),
           );
@@ -181,6 +192,22 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                       return null;
                     },
                     onSaved: (v) => _phone = v!.trim(),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // UPI ID Input Field
+                  TextFormField(
+                    decoration: InputDecoration(
+                      labelText: 'Delivery Boy UPI ID (For Dynamic QR & Payouts)',
+                      hintText: 'e.g. 9811223344@ybl or rider@upi',
+                      prefixIcon: const Icon(Icons.qr_code_2, size: 18, color: AppTheme.primaryAccent),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    ),
+                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+                    validator: (value) => validRiderUpiId(value?.trim() ?? '')
+                        ? null : 'Enter the rider’s UPI ID',
+                    onSaved: (v) => _upiId = v?.trim() ?? '',
                   ),
                   const SizedBox(height: 12),
 

@@ -180,8 +180,8 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
           p.vehicleNumber.toLowerCase().contains(q);
     }).toList();
 
-    final onlineFree = _partners.where((p) => p.active && p.available && p.activeOrderCount == 0).length;
-    final onlineBusy = _partners.where((p) => p.active && p.available && p.activeOrderCount > 0).length;
+    final onlineFree = _partners.where((p) => p.active && p.available && !p.settlementRequired && p.activeOrderCount == 0).length;
+    final onlineBusy = _partners.where((p) => p.active && p.available && !p.settlementRequired && p.activeOrderCount > 0).length;
     final offlineOrDisabled = _partners.length - onlineFree - onlineBusy;
     final totalActiveOrders = _partners.fold<int>(0, (s, p) => s + p.activeOrderCount);
     final totalCompletedDeliveries = _partners.fold<int>(0, (s, p) => s + p.totalDeliveries);
@@ -419,7 +419,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                               ResponsiveGrid(
                                 maxColumns: 3,
                                 children: filtered.map((partner) {
-                                  final isFree = partner.active && partner.available && partner.activeOrderCount == 0;
+                                  final isFree = partner.active && partner.available && !partner.settlementRequired && partner.activeOrderCount == 0;
                                   return GlassContainer(
                                     borderRadius: 14,
                                     padding: const EdgeInsets.all(14),
@@ -479,7 +479,9 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                                 borderRadius: BorderRadius.circular(8),
                                               ),
                                               child: Text(
-                                                isFree
+                                                partner.settlementRequired
+                                                    ? 'SETTLEMENT HOLD'
+                                                    : isFree
                                                     ? 'FREE'
                                                     : (partner.activeOrderCount > 0 ? '${partner.activeOrderCount} ACTIVE' : 'OFFLINE'),
                                                 style: TextStyle(
@@ -512,9 +514,9 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                               children: [
                                                 const Text('Online', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                                                 Switch(
-                                                  value: partner.available,
+                                                  value: partner.available && !partner.settlementRequired,
                                                   activeThumbColor: AppTheme.successText,
-                                                  onChanged: (v) => _togglePartnerStatus(partner, newAvailable: v),
+                                                  onChanged: partner.settlementRequired ? null : (v) => _togglePartnerStatus(partner, newAvailable: v),
                                                 ),
                                               ],
                                             ),
