@@ -1,4 +1,5 @@
 import '../services/rider_collection_access.dart';
+import 'rider_collection_passkey_dialog.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../models/city.dart';
@@ -92,15 +93,20 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
       }
 
       final cleanUpi = _upiId.trim();
-      if (!_apiService.canManageCollections) {
-        setState(() => _submitError =
-            'Open the private Master Admin shortcut on this PC to register a rider with a UPI ID.');
-        return;
-      }
-
       setState(() => _isSubmitting = true);
 
       try {
+        final allowed = await authorizeRiderCollections(context, _apiService);
+        if (!mounted) return;
+        if (!allowed) {
+          setState(() {
+            _isSubmitting = false;
+            _submitError = supportsCollectionPasskeys
+                ? 'Passkey approval is required to save a rider UPI ID.'
+                : 'Open Master Admin in your browser to approve rider UPI access with a passkey.';
+          });
+          return;
+        }
         await _apiService.createDeliveryPartner(
           name: _name,
           phone: _phone,

@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/animated_kpi_graphs.dart';
 import '../widgets/dark_loading_widgets.dart';
 import '../services/rider_collection_access.dart';
+import '../widgets/rider_collection_passkey_dialog.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/record_rider_payout_dialog.dart';
 import '../widgets/web_responsive_layout.dart';
@@ -538,8 +539,25 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                   : 'Rider collections'),
                                               subtitle: Text(_apiService.canManageCollections
                                                   ? '₹${(partner.unsettledCollectionPaise / 100).toStringAsFixed(2)} unsettled · UPI ${partner.upiId.isEmpty ? "unassigned" : partner.upiId}'
-                                                  : 'Open the private Master Admin link to manage collections.'),
+                                                  : 'Approve access with your passkey to manage collections.'),
                                             ),
+                                            if (!_apiService.canManageCollections && supportsCollectionPasskeys)
+                                              TextButton(
+                                                onPressed: () async {
+                                                  try {
+                                                    if (await authorizeRiderCollections(context, _apiService) && mounted) {
+                                                      await _loadRiderAccounting(page: 0);
+                                                    }
+                                                  } catch (_) {
+                                                    if (mounted) {
+                                                      ScaffoldMessenger.of(this.context).showSnackBar(
+                                                        const SnackBar(content: Text('Could not authorize rider collections. Try again.')),
+                                                      );
+                                                    }
+                                                  }
+                                                },
+                                                child: const Text('Approve access with passkey'),
+                                              ),
                                             if (_apiService.canManageCollections)
                                             Wrap(
                                               spacing: 12,

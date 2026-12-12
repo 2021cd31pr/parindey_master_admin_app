@@ -1,18 +1,18 @@
+import 'dart:js_interop';
+
 import 'package:web/web.dart' as web;
 
-const _parameter = '#collection-access=';
-const _storageKey = 'parindey.masterAdmin.collectionAccess';
+const _storageKey = 'parindey.masterAdmin.riderCollectionSession';
 
-String? get collectionAccessKey {
-  final browser = web.window;
-  final fragment = browser.location.hash;
-  if (fragment.startsWith(_parameter)) {
-    final key = fragment.substring(_parameter.length);
-    browser.history.replaceState(null, '',
-        '${browser.location.pathname}${browser.location.search}');
-    if (RegExp(r'^[a-f0-9]{64}$').hasMatch(key)) {
-      browser.sessionStorage.setItem(_storageKey, key);
-    }
-  }
-  return browser.sessionStorage.getItem(_storageKey);
-}
+bool get supportsCollectionPasskeys => true;
+
+String? get collectionAccessKey => web.window.sessionStorage.getItem(_storageKey);
+
+void setCollectionAccessKey(String value) =>
+    web.window.sessionStorage.setItem(_storageKey, value);
+
+@JS('parindeyUsePasskey')
+external JSPromise<JSString> _usePasskey(JSString options, JSBoolean register);
+
+Future<String> useCollectionPasskey(String options, {required bool register}) async =>
+    (await _usePasskey(options.toJS, register.toJS).toDart).toDart;

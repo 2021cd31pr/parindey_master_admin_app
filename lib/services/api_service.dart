@@ -581,7 +581,7 @@ class ApiService {
     } else {
       final message = switch (response.statusCode) {
         400 => 'Check the rider details and try again.',
-        403 => 'Open the private Master Admin shortcut again to register this rider.',
+        403 => 'Passkey access expired. Submit again to approve access.',
         404 => 'The selected operating city could not be found. Reopen Add Rider and select it again.',
         409 => 'A rider with this mobile number is already registered.',
         _ => 'Could not register the rider (HTTP ${response.statusCode}). Try again.',
@@ -620,6 +620,53 @@ class ApiService {
     } else {
       throw Exception('Failed to update delivery partner [HTTP ${response.statusCode}]');
     }
+  }
+
+  Uri _collectionAccessUri([String suffix = '']) =>
+      Uri.parse('$baseUrl/api/v1/admin/rider-collection-access$suffix');
+
+  Future<bool> collectionSessionIsValid() async {
+    if (!canManageCollections) return false;
+    final response = await _executeWithTimeout(() =>
+        _client.post(_collectionAccessUri('/check'), headers: _collectionHeaders));
+    return response.statusCode == 200;
+  }
+
+  Future<bool> hasCollectionPasskey() async {
+    final response = await _executeWithTimeout(() =>
+        _client.get(_collectionAccessUri(), headers: _headers));
+    if (response.statusCode != 200) {
+      throw StateError('Could not check passkey access. Try again.');
+    }
+    return (jsonDecode(response.body) as Map<String, dynamic>)['hasPasskey'] == true;
+  }
+
+  Future<void> authorizeCollectionPasskey({String? setupCode}) async {
+    final operation = setupCode == null ? 'authenticate' : 'register';
+    final start = await _executeWithTimeout(() => _client.post(
+      _collectionAccessUri('/$operation/start'),
+      headers: _headers,
+      body: jsonEncode({if (setupCode != null) 'code': setupCode}),
+    ));
+    if (start.statusCode != 200) {
+      throw StateError(start.statusCode == 403
+          ? 'The setup code is invalid or expired.'
+          : 'Could not start passkey authorization. Try again.');
+    }
+    final options = jsonDecode(start.body) as Map<String, dynamic>;
+    final credential = await useCollectionPasskey(
+      options['credentialOptions'] as String,
+      register: setupCode != null,
+    );
+    final finish = await _executeWithTimeout(() => _client.post(
+      _collectionAccessUri('/$operation/finish'),
+      headers: _headers,
+      body: jsonEncode({'requestId': options['requestId'], 'credential': credential}),
+    ));
+    if (finish.statusCode != 200) {
+      throw StateError('Passkey authorization failed. Start again.');
+    }
+    setCollectionAccessKey((jsonDecode(finish.body) as Map<String, dynamic>)['key'] as String);
   }
 
   bool get canManageCollections => collectionAccessKey != null;

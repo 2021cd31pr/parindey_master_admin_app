@@ -38,7 +38,7 @@ void main() {
     expect(requests, 2);
   });
 
-  testWidgets('Add Rider shows missing private access inside the form', (tester) async {
+  testWidgets('Add Rider explains that passkey approval uses a browser', (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(splashFactory: NoSplash.splashFactory),
       home: Scaffold(
@@ -65,7 +65,7 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
-    expect(find.text('Open the private Master Admin shortcut on this PC to register a rider with a UPI ID.'), findsOneWidget);
+    expect(find.text('Open Master Admin in your browser to approve rider UPI access with a passkey.'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
   });
 
