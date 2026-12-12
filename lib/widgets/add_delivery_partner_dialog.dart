@@ -39,6 +39,7 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
   List<City> _cities = [];
   bool _isLoadingCities = false;
   String? _cityLoadMessage;
+  String? _submitError;
 
   @override
   void initState() {
@@ -79,23 +80,21 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
   Future<void> _submit() async {
     setState(() {
       _autoValidateMode = AutovalidateMode.onUserInteraction;
+      _submitError = null;
     });
 
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
 
       if (_selectedCityId == null || _selectedCityId!.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select an operating city.')),
-        );
+        setState(() => _submitError = 'Please select an operating city.');
         return;
       }
 
       final cleanUpi = _upiId.trim();
       if (!_apiService.canManageCollections) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Open Master Admin using the private launch link to set a rider UPI ID.')),
-        );
+        setState(() => _submitError =
+            'Open the private Master Admin shortcut on this PC to register a rider with a UPI ID.');
         return;
       }
 
@@ -124,13 +123,10 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
         }
       } catch (e) {
         if (mounted) {
-          setState(() => _isSubmitting = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error registering rider: $e'),
-              backgroundColor: AppTheme.errorText,
-            ),
-          );
+          setState(() {
+            _isSubmitting = false;
+            _submitError = e.toString().replaceFirst('Exception: ', '');
+          });
         }
       }
     }
@@ -339,6 +335,13 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
                   ),
                   const SizedBox(height: 20),
 
+                  if (_submitError case final error?) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(error, style: const TextStyle(color: AppTheme.errorText)),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   // Action Buttons
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,

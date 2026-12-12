@@ -37,4 +37,36 @@ void main() {
     expect(find.text('Shamli'), findsOneWidget);
     expect(requests, 2);
   });
+
+  testWidgets('Add Rider shows missing private access inside the form', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(splashFactory: NoSplash.splashFactory),
+      home: Scaffold(
+        body: AddDeliveryPartnerDialog(
+          cities: [City(id: 'indore', name: 'Indore', state: 'Madhya Pradesh')],
+          loadCities: () async => const [],
+          onPartnerCreated: () {},
+        ),
+      ),
+    ));
+    final fields = find.byType(TextFormField);
+    for (final (index, value) in [
+      (0, 'Example Rider'),
+      (1, '9876501234'),
+      (2, 'example@upi'),
+      (3, 'MP09AB1234'),
+      (4, 'DL090000000'),
+    ]) {
+      await tester.ensureVisible(fields.at(index));
+      await tester.enterText(fields.at(index), value);
+    }
+    final submit = find.text('Submit & Register');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open the private Master Admin shortcut on this PC to register a rider with a UPI ID.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
 }

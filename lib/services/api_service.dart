@@ -579,7 +579,14 @@ class ApiService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return DeliveryPartner.fromJson(json.decode(response.body));
     } else {
-      throw Exception('Failed to create delivery partner [HTTP ${response.statusCode}]');
+      final message = switch (response.statusCode) {
+        400 => 'Check the rider details and try again.',
+        403 => 'Open the private Master Admin shortcut again to register this rider.',
+        404 => 'The selected operating city could not be found. Reopen Add Rider and select it again.',
+        409 => 'A rider with this mobile number is already registered.',
+        _ => 'Could not register the rider (HTTP ${response.statusCode}). Try again.',
+      };
+      throw Exception(message);
     }
   }
 
