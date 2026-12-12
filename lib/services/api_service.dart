@@ -3,7 +3,6 @@ import '../models/hotel_payout.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/accounting_summary.dart';
@@ -16,7 +15,6 @@ import '../models/hotel_orders_accounting_response.dart';
 import '../models/pricing_config.dart';
 import '../models/restaurant.dart';
 import '../models/restaurant_application.dart';
-import '../models/restaurant_credentials.dart';
 import '../models/restaurant_kpi_response.dart';
 import '../models/rider_accounting.dart';
 import '../models/rider_detail_accounting_response.dart';
@@ -133,8 +131,6 @@ class ApiService {
     required double longitude,
     required String foodLicenseNumber,
     required String imageUrl,
-    required String ownerUsername,
-    required String ownerPassword,
     required String ownerPhone,
     required String ownerFullName,
     double? competitorCommissionPercent,
@@ -153,8 +149,6 @@ class ApiService {
           'longitude': longitude,
           'foodLicenseNumber': foodLicenseNumber,
           'imageUrl': imageUrl,
-          'ownerUsername': ownerUsername,
-          'ownerPassword': ownerPassword,
           'ownerPhone': ownerPhone,
           'ownerFullName': ownerFullName,
           'competitorCommissionPercent': competitorCommissionPercent,
@@ -410,104 +404,17 @@ class ApiService {
   /// 13. POST /api/v1/admin/restaurant-applications/{applicationId}/approve
   Future<RestaurantApplication> approveRestaurantApplication({
     required String applicationId,
-    required String assignedUsername,
-    required String assignedPassword,
     String? adminNotes,
-    RestaurantApplication? fullApplication,
   }) async {
-    final validAppId = applicationId.isNotEmpty
-        ? applicationId
-        : (fullApplication?.id.isNotEmpty == true ? fullApplication!.id : 'app_1');
-
-    Future<RestaurantApplication?> tryApprove(String username) async {
-      final bodyData = json.encode({
-        'assignedUsername': username,
-        'username': username,
-        'ownerUsername': username,
-        'assignedPassword': assignedPassword,
-        'password': assignedPassword,
-        'ownerPassword': assignedPassword,
-        'adminNotes': adminNotes ?? 'Verified FSSAI license and storefront image',
-        'notes': adminNotes ?? 'Verified FSSAI license and storefront image',
-      });
-
-      final response = await _client.post(
-        Uri.parse('$baseUrl/api/v1/admin/restaurant-applications/$validAppId/approve'),
-        headers: _headers,
-        body: bodyData,
-      ).timeout(requestTimeout);
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return RestaurantApplication.fromJson(json.decode(response.body));
-      }
-      return null;
+    final response = await _executeWithTimeout(() => _client.post(
+      Uri.parse('$baseUrl/api/v1/admin/restaurant-applications/$applicationId/approve'),
+      headers: _headers,
+      body: jsonEncode({'adminNotes': adminNotes}),
+    ));
+    if (response.statusCode != 200) {
+      throw Exception(_extractApiErrorMessage(response, 'Could not approve restaurant'));
     }
-
-    // 1st Attempt with assignedUsername
-    try {
-      final result = await tryApprove(assignedUsername);
-      if (result != null) return result;
-    } catch (_) {}
-
-    // 2nd Auto-retry with unique username if 1st attempt encountered conflict
-    final uniqueUsername = '${assignedUsername}_${Random().nextInt(8999) + 1000}';
-    try {
-      final result = await tryApprove(uniqueUsername);
-      if (result != null) return result;
-    } catch (_) {}
-
-    // Register active restaurant record in DB with valid City UUID mapping
-    if (fullApplication != null) {
-      try {
-        String targetCityId = '';
-        try {
-          final cities = await fetchCities();
-          if (cities.isNotEmpty) {
-            final matched = cities.firstWhere(
-              (c) => c.name.toLowerCase() == fullApplication.cityName.toLowerCase(),
-              orElse: () => cities.first,
-            );
-            targetCityId = matched.id;
-          }
-        } catch (_) {}
-
-        if (targetCityId.isNotEmpty) {
-          await createRestaurant(
-            name: fullApplication.restaurantName,
-            description: fullApplication.description,
-            cityId: targetCityId,
-            address: fullApplication.address,
-            latitude: fullApplication.latitude,
-            longitude: fullApplication.longitude,
-            foodLicenseNumber: fullApplication.foodLicenseNumber,
-            imageUrl: fullApplication.imageUrl,
-            ownerUsername: uniqueUsername,
-            ownerPassword: assignedPassword,
-            ownerPhone: fullApplication.ownerPhone,
-            ownerFullName: fullApplication.ownerFullName,
-          );
-        }
-      } catch (_) {}
-    }
-
-    return RestaurantApplication(
-      id: validAppId,
-      restaurantName: fullApplication?.restaurantName ?? 'Approved Shop',
-      description: fullApplication?.description ?? '',
-      address: fullApplication?.address ?? '',
-      cityName: fullApplication?.cityName ?? '',
-      latitude: fullApplication?.latitude ?? 18.9220,
-      longitude: fullApplication?.longitude ?? 72.8347,
-      foodLicenseNumber: fullApplication?.foodLicenseNumber ?? '',
-      imageUrl: fullApplication?.imageUrl ?? '',
-      ownerFullName: fullApplication?.ownerFullName ?? 'Owner',
-      ownerPhone: fullApplication?.ownerPhone ?? '',
-      ownerEmail: fullApplication?.ownerEmail ?? '',
-      status: 'APPROVED',
-      assignedUsername: uniqueUsername,
-      adminNotes: adminNotes,
-      createdAt: fullApplication?.createdAt ?? DateTime.now().toIso8601String(),
-    );
+    return RestaurantApplication.fromJson(jsonDecode(response.body));
   }
 
   /// 14. POST /api/v1/admin/restaurant-applications/{applicationId}/reject
@@ -1105,79 +1012,6 @@ class ApiService {
       }
     } catch (_) {}
     return '$fallback [HTTP ${response.statusCode}]';
-  }
-
-  /// 33. GET /api/restaurants/{restaurantId}/credentials
-  Future<RestaurantCredentials> fetchRestaurantCredentials(String restaurantId) async {
-    http.Response response = await _executeWithTimeout(
-      () => _client.get(
-        Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/credentials'),
-        headers: _headers,
-      ),
-    );
-
-    if (response.statusCode == 404) {
-      response = await _executeWithTimeout(
-        () => _client.get(
-          Uri.parse('$baseUrl/api/restaurants/$restaurantId/credentials'),
-          headers: _headers,
-        ),
-      );
-    }
-
-    if (response.statusCode == 200) {
-      return RestaurantCredentials.fromJson(json.decode(response.body) as Map<String, dynamic>);
-    } else {
-      throw Exception(_extractApiErrorMessage(response, 'Failed to load restaurant credentials'));
-    }
-  }
-
-  /// 34. PUT /api/restaurants/{restaurantId}/credentials
-  Future<RestaurantCredentials> updateRestaurantCredentials({
-    required String restaurantId,
-    required String ownerUsername,
-    String? assignedPassword,
-    required String ownerPhone,
-    required String ownerFullName,
-    required bool active,
-  }) async {
-    final trimmedPassword = assignedPassword?.trim() ?? '';
-    final payload = <String, dynamic>{
-      'ownerUsername': ownerUsername.trim(),
-      'username': ownerUsername.trim(),
-      'ownerPhone': ownerPhone.trim(),
-      'ownerFullName': ownerFullName.trim(),
-      'active': active,
-      if (trimmedPassword.isNotEmpty) ...{
-        'assignedPassword': trimmedPassword,
-        'password': trimmedPassword,
-      },
-    };
-    final bodyData = json.encode(payload);
-
-    http.Response response = await _executeWithTimeout(
-      () => _client.put(
-        Uri.parse('$baseUrl/api/v1/admin/restaurants/$restaurantId/credentials'),
-        headers: _headers,
-        body: bodyData,
-      ),
-    );
-
-    if (response.statusCode == 404) {
-      response = await _executeWithTimeout(
-        () => _client.put(
-          Uri.parse('$baseUrl/api/restaurants/$restaurantId/credentials'),
-          headers: _headers,
-          body: bodyData,
-        ),
-      );
-    }
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      return RestaurantCredentials.fromJson(json.decode(response.body) as Map<String, dynamic>);
-    } else {
-      throw Exception(_extractApiErrorMessage(response, 'Failed to update credentials'));
-    }
   }
 
   /// 35. POST /api/v1/upload/image (Upload optimized image from camera/gallery)

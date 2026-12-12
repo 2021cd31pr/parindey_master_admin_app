@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/admin_kpi_response.dart';
 import '../models/city.dart';
 import '../models/restaurant.dart';
-import '../models/restaurant_credentials.dart';
 import '../models/restaurant_kpi_response.dart';
 import '../services/api_service.dart';
 
@@ -159,8 +158,6 @@ class AdminProvider with ChangeNotifier {
     required double longitude,
     required String foodLicenseNumber,
     required String imageUrl,
-    required String ownerUsername,
-    required String ownerPassword,
     required String ownerPhone,
     required String ownerFullName,
     double? competitorCommissionPercent,
@@ -179,8 +176,6 @@ class AdminProvider with ChangeNotifier {
         longitude: longitude,
         foodLicenseNumber: foodLicenseNumber,
         imageUrl: imageUrl,
-        ownerUsername: ownerUsername,
-        ownerPassword: ownerPassword,
         ownerPhone: ownerPhone,
         ownerFullName: ownerFullName,
         competitorCommissionPercent: competitorCommissionPercent,
@@ -283,51 +278,4 @@ class AdminProvider with ChangeNotifier {
     return updatedRestaurant;
   }
 
-  Future<RestaurantCredentials> fetchRestaurantCredentials(String restaurantId) async {
-    return _apiService.fetchRestaurantCredentials(restaurantId);
-  }
-
-  Future<RestaurantCredentials> updateRestaurantCredentials({
-    required String restaurantId,
-    required String ownerUsername,
-    String? assignedPassword,
-    required String ownerPhone,
-    required String ownerFullName,
-    required bool active,
-  }) async {
-    final updated = await _apiService.updateRestaurantCredentials(
-      restaurantId: restaurantId,
-      ownerUsername: ownerUsername,
-      assignedPassword: assignedPassword,
-      ownerPhone: ownerPhone,
-      ownerFullName: ownerFullName,
-      active: active,
-    );
-
-    if (updated.ownerUserId != null && updated.ownerUserId!.isNotEmpty) {
-      final idx = _restaurants.indexWhere((r) => r.id == restaurantId);
-      if (idx != -1) {
-        final existing = _restaurants[idx];
-        _restaurants[idx] = Restaurant(
-          id: existing.id,
-          name: existing.name,
-          description: existing.description,
-          cityId: existing.cityId,
-          cityName: existing.cityName,
-          address: existing.address,
-          latitude: existing.latitude,
-          longitude: existing.longitude,
-          foodLicenseNumber: existing.foodLicenseNumber,
-          imageUrl: existing.imageUrl,
-          ownerUserId: updated.ownerUserId!,
-          rating: existing.rating,
-          ratingCount: existing.ratingCount,
-          active: existing.active,
-          competitorCommissionPercent: existing.competitorCommissionPercent,
-        );
-      }
-    }
-    notifyListeners();
-    return updated;
-  }
 }

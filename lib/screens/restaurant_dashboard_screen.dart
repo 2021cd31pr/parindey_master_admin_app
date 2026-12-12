@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/restaurant.dart';
-import '../models/restaurant_credentials.dart';
 import '../models/restaurant_kpi_response.dart';
 import '../providers/admin_provider.dart';
 import '../theme/app_theme.dart';
@@ -10,7 +9,6 @@ import '../widgets/dark_loading_widgets.dart';
 import '../widgets/edit_restaurant_dialog.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/groww_sales_chart.dart';
-import '../widgets/manage_credentials_dialog.dart';
 import '../widgets/web_responsive_layout.dart';
 import 'hotel_orders_accounting_screen.dart';
 
@@ -28,7 +26,6 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
   late Restaurant _restaurant;
   late TabController _tabController;
   RestaurantKpiResponse? _kpiData;
-  RestaurantCredentials? _credentials;
   bool _isLoadingKpi = true;
   bool _isRefreshing = false;
   bool _isMutating = false;
@@ -59,41 +56,14 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
 
     final provider = Provider.of<AdminProvider>(context, listen: false);
     final resKpi = await provider.fetchSingleRestaurantKpi(_restaurant.id);
-    RestaurantCredentials? creds;
-    try {
-      creds = await provider.fetchRestaurantCredentials(_restaurant.id);
-    } catch (_) {}
-
     if (mounted) {
       setState(() {
         _kpiData = resKpi;
-        if (creds != null) _credentials = creds;
         _isLoadingKpi = false;
         _isRefreshing = false;
         _animSeed++;
       });
     }
-  }
-
-  void _openCredentialsDialog() {
-    showDialog<RestaurantCredentials>(
-      context: context,
-      barrierDismissible: true,
-      builder: (ctx) => ManageCredentialsDialog(
-        restaurant: _restaurant,
-        onSaved: (updated) {
-          if (!mounted) return;
-          setState(() => _credentials = updated);
-          _loadRestaurantKpi();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Login credentials updated for ${updated.restaurantName}!'),
-              backgroundColor: AppTheme.successText,
-            ),
-          );
-        },
-      ),
-    );
   }
 
   void _openEditDialog() {
@@ -214,7 +184,6 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
               ],
             ),
           ),
-          IconButton(icon: const Icon(Icons.vpn_key_outlined), tooltip: 'Owner Login Credentials', onPressed: _openCredentialsDialog),
           IconButton(icon: const Icon(Icons.refresh), tooltip: 'Refresh KPIs', onPressed: _loadRestaurantKpi),
           IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Edit Details', onPressed: _openEditDialog),
         ],
@@ -369,39 +338,6 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                       ),
                                     ),
                                     const SizedBox(height: 12),
-                                    GlassContainer(
-                                      borderRadius: 14,
-                                      padding: const EdgeInsets.all(14),
-                                      onTap: _openCredentialsDialog,
-                                      child: Row(
-                                        children: [
-                                          const CircleAvatar(
-                                            backgroundColor: AppTheme.infoBg,
-                                            radius: 19,
-                                            child: Icon(Icons.vpn_key_outlined, color: AppTheme.infoText, size: 20),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                const Text('Owner Login Credentials', style: TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.bold)),
-                                                Text(
-                                                  _credentials == null
-                                                      ? 'Tap to view or reset hotel owner login'
-                                                      : (_credentials!.hasAccount
-                                                          ? 'Username: ${_credentials!.ownerUsername} \u2022 ${_credentials!.accountActive ? "Active" : "Disabled"}'
-                                                          : 'No owner account linked - Tap to assign'),
-                                                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          const Icon(Icons.chevron_right, color: AppTheme.secondaryAccent),
-                                        ],
-                                      ),
-                                    ),
                                   ],
                                 ),
                                 right: GrowwStyleSalesChart(

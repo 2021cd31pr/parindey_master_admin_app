@@ -15,7 +15,6 @@ class AddRestaurantDialog extends StatefulWidget {
 
 class _AddRestaurantDialogState extends State<AddRestaurantDialog> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _imageUrlController = TextEditingController();
   AutovalidateMode _autoValidateMode = AutovalidateMode.disabled;
 
@@ -28,16 +27,11 @@ class _AddRestaurantDialogState extends State<AddRestaurantDialog> {
   double? _competitorCommissionPercent;
   String _ownerFullName = '';
   String _ownerPhone = '';
-  String _ownerUsername = '';
-  String _ownerPassword = '';
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
   bool _isUploadingImage = false;
   bool _isSubmitting = false;
 
   @override
   void dispose() {
-    _passwordController.dispose();
     _imageUrlController.dispose();
     super.dispose();
   }
@@ -79,8 +73,6 @@ class _AddRestaurantDialogState extends State<AddRestaurantDialog> {
           longitude: _longitude,
           foodLicenseNumber: _foodLicenseNumber,
           imageUrl: cleanImageUrl,
-          ownerUsername: _ownerUsername,
-          ownerPassword: _ownerPassword,
           ownerPhone: _ownerPhone,
           ownerFullName: _ownerFullName,
           competitorCommissionPercent: _competitorCommissionPercent,
@@ -128,7 +120,7 @@ class _AddRestaurantDialogState extends State<AddRestaurantDialog> {
                           Icon(Icons.restaurant, color: AppTheme.primaryAccent, size: 20),
                           SizedBox(width: 8),
                           Text(
-                            'Add Restaurant & Owner Credentials',
+                            'Add Restaurant',
                             style: TextStyle(
                               color: AppTheme.textPrimary,
                               fontSize: 16,
@@ -283,7 +275,7 @@ class _AddRestaurantDialogState extends State<AddRestaurantDialog> {
 
                   const Divider(color: AppTheme.borderLight, height: 28),
                   const Text(
-                    'Owner Login Credentials',
+                    'Owner OTP Login',
                     style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                   const SizedBox(height: 10),
@@ -325,85 +317,6 @@ class _AddRestaurantDialogState extends State<AddRestaurantDialog> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Owner Username
-                  TextFormField(
-                    decoration: InputDecoration(
-                      labelText: 'Owner Username*',
-                      hintText: 'spicehub_manager',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    ),
-                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Username is required';
-                      if (v.trim().length < 3) return 'Username must be at least 3 characters';
-                      if (!RegExp(r"^[a-zA-Z0-9_]+$").hasMatch(v.trim())) {
-                        return 'Only letters, numbers, and underscores allowed';
-                      }
-                      return null;
-                    },
-                    onSaved: (v) => _ownerUsername = v!.trim(),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Owner Password with Eye Icon
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    decoration: InputDecoration(
-                      labelText: 'Owner Password*',
-                      hintText: 'ManagerPassword@123',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                          color: AppTheme.textSecondary,
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          setState(() => _obscurePassword = !_obscurePassword);
-                        },
-                      ),
-                    ),
-                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Password is required';
-                      if (v.trim().length < 6) return 'Password must be at least 6 characters';
-                      return null;
-                    },
-                    onSaved: (v) => _ownerPassword = v!.trim(),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Confirm Password Field with Eye Icon & Match Validation
-                  TextFormField(
-                    obscureText: _obscureConfirmPassword,
-                    decoration: InputDecoration(
-                      labelText: 'Confirm Password*',
-                      hintText: 'Re-enter owner password',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
-                          color: AppTheme.textSecondary,
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
-                        },
-                      ),
-                    ),
-                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Please confirm password';
-                      if (v.trim() != _passwordController.text.trim()) {
-                        return 'Passwords do not match';
-                      }
-                      return null;
-                    },
-                  ),
                   const SizedBox(height: 20),
 
                   // Action Buttons

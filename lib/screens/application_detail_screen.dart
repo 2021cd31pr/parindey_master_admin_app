@@ -55,7 +55,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
           ownerPhone: _app.ownerPhone,
           ownerEmail: _app.ownerEmail,
           status: 'APPROVED',
-          assignedUsername: _app.assignedUsername,
           createdAt: _app.createdAt,
         );
       });
@@ -236,8 +235,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                       _buildInfoRow('Owner Full Name:', _app.ownerFullName),
                       _buildInfoRow('Mobile Phone:', _app.ownerPhone.isNotEmpty ? _app.ownerPhone : 'N/A'),
                       if (_app.ownerEmail.isNotEmpty) _buildInfoRow('Email Address:', _app.ownerEmail),
-                      if (_app.assignedUsername != null && _app.assignedUsername!.isNotEmpty)
-                        _buildInfoRow('Assigned Login:', _app.assignedUsername!),
                       if (_app.rejectionReason != null && _app.rejectionReason!.isNotEmpty)
                         _buildInfoRow('Rejection Reason:', _app.rejectionReason!, isErrorText: true),
                     ],

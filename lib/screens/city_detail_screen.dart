@@ -7,7 +7,6 @@ import '../widgets/add_restaurant_dialog.dart';
 import '../widgets/animated_kpi_graphs.dart';
 import '../widgets/dark_loading_widgets.dart';
 import '../widgets/glass_container.dart';
-import '../widgets/manage_credentials_dialog.dart';
 import '../widgets/web_responsive_layout.dart';
 import 'restaurant_dashboard_screen.dart';
 
@@ -246,25 +245,6 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
                                             ),
                                           ],
                                         ),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Manage Owner Login Credentials',
-                                        icon: const Icon(Icons.vpn_key_outlined, color: AppTheme.textSecondary, size: 20),
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            barrierDismissible: true,
-                                            builder: (ctx) => ManageCredentialsDialog(
-                                              restaurant: restaurant,
-                                              onSaved: (updated) {
-                                                ScaffoldMessenger.of(context).showSnackBar(
-                                                  SnackBar(content: Text('Credentials updated for ${updated.restaurantName}'), backgroundColor: AppTheme.successText),
-                                                );
-                                                _loadRestaurants();
-                                              },
-                                            ),
-                                          );
-                                        },
                                       ),
                                       const Icon(Icons.chevron_right, color: AppTheme.secondaryAccent),
                                     ],
