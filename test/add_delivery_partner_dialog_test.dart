@@ -1,7 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parindey_admin/models/city.dart';
+import 'package:parindey_admin/models/delivery_partner.dart';
+import 'package:parindey_admin/services/api_service.dart';
 import 'package:parindey_admin/widgets/add_delivery_partner_dialog.dart';
+
+class _RiderApi extends ApiService {
+  String? savedUpiId;
+
+  @override
+  Future<DeliveryPartner> createDeliveryPartner({
+    required String name,
+    required String phone,
+    required String cityId,
+    required String vehicleNumber,
+    required String drivingLicenseNumber,
+    required int age,
+    String? upiId,
+  }) async {
+    savedUpiId = upiId;
+    return DeliveryPartner.fromJson({'name': name, 'phone': phone, 'cityId': cityId});
+  }
+}
 
 void main() {
   testWidgets('Add Rider retries loading cities when opened without a city list', (tester) async {
@@ -10,6 +30,7 @@ void main() {
       theme: ThemeData(splashFactory: NoSplash.splashFactory),
       home: Scaffold(
         body: AddDeliveryPartnerDialog(
+          apiService: _RiderApi(),
           cities: const [],
           loadCities: () async {
             if (++requests == 1) throw StateError('City request failed');
@@ -38,17 +59,29 @@ void main() {
     expect(requests, 2);
   });
 
-  testWidgets('Add Rider explains that passkey approval uses a browser', (tester) async {
+  testWidgets('Add Rider submits the UPI ID directly', (tester) async {
+    final api = _RiderApi();
+    bool saved = false;
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(splashFactory: NoSplash.splashFactory),
       home: Scaffold(
-        body: AddDeliveryPartnerDialog(
-          cities: [City(id: 'indore', name: 'Indore', state: 'Madhya Pradesh')],
-          loadCities: () async => const [],
-          onPartnerCreated: () {},
-        ),
+        body: Builder(builder: (context) => TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => AddDeliveryPartnerDialog(
+              apiService: api,
+              cities: [City(id: 'indore', name: 'Indore', state: 'Madhya Pradesh')],
+              loadCities: () async => const [],
+              onPartnerCreated: () => saved = true,
+            ),
+          ),
+          child: const Text('Add Rider'),
+        )),
       ),
     ));
+    await tester.tap(find.text('Add Rider'));
+    await tester.pumpAndSettle();
+
     final fields = find.byType(TextFormField);
     for (final (index, value) in [
       (0, 'Example Rider'),
@@ -65,8 +98,8 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
-    expect(find.text('Open Master Admin in your browser to approve rider UPI access with a passkey.'), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(api.savedUpiId, 'example@upi');
+    expect(saved, isTrue);
+    expect(find.byType(AddDeliveryPartnerDialog), findsNothing);
   });
-
 }

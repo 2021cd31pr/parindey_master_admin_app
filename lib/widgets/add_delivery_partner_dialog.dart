@@ -1,5 +1,4 @@
 import '../services/rider_collection_access.dart';
-import 'rider_collection_passkey_dialog.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../models/city.dart';
@@ -7,6 +6,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
 class AddDeliveryPartnerDialog extends StatefulWidget {
+  final ApiService apiService;
   final List<City> cities;
   final Future<List<City>> Function() loadCities;
   final String? initialCityId;
@@ -14,6 +14,7 @@ class AddDeliveryPartnerDialog extends StatefulWidget {
 
   const AddDeliveryPartnerDialog({
     super.key,
+    required this.apiService,
     required this.cities,
     required this.loadCities,
     this.initialCityId,
@@ -26,7 +27,6 @@ class AddDeliveryPartnerDialog extends StatefulWidget {
 
 class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
   final _formKey = GlobalKey<FormState>();
-  final ApiService _apiService = ApiService();
   AutovalidateMode _autoValidateMode = AutovalidateMode.disabled;
 
   String _name = '';
@@ -96,18 +96,7 @@ class _AddDeliveryPartnerDialogState extends State<AddDeliveryPartnerDialog> {
       setState(() => _isSubmitting = true);
 
       try {
-        final allowed = await authorizeRiderCollections(context, _apiService);
-        if (!mounted) return;
-        if (!allowed) {
-          setState(() {
-            _isSubmitting = false;
-            _submitError = supportsCollectionPasskeys
-                ? 'Passkey approval is required to save a rider UPI ID.'
-                : 'Open Master Admin in your browser to approve rider UPI access with a passkey.';
-          });
-          return;
-        }
-        await _apiService.createDeliveryPartner(
+        await widget.apiService.createDeliveryPartner(
           name: _name,
           phone: _phone,
           cityId: _selectedCityId!,

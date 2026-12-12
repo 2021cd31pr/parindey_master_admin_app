@@ -563,7 +563,7 @@ class ApiService {
     final response = await _executeWithTimeout(
       () => _client.post(
         Uri.parse('$baseUrl/api/v1/admin/delivery-partners'),
-        headers: _collectionHeaders,
+        headers: _headers,
         body: json.encode({
           'name': name,
           'phone': phone,
@@ -581,7 +581,6 @@ class ApiService {
     } else {
       final message = switch (response.statusCode) {
         400 => 'Check the rider details and try again.',
-        403 => 'Passkey access expired. Submit again to approve access.',
         404 => 'The selected operating city could not be found. Reopen Add Rider and select it again.',
         409 => 'A rider with this mobile number is already registered.',
         _ => 'Could not register the rider (HTTP ${response.statusCode}). Try again.',

@@ -19,6 +19,10 @@ jobs:
       - run: flutter pub get
       - run: flutter build web --release --base-href "/parindey_master_admin_app/"
       - run: |
+          revision="${GITHUB_SHA:0:12}"
+          cp build/web/main.dart.js "build/web/main.${revision}.dart.js"
+          sed "s/\"main.dart.js\"/\"main.${revision}.dart.js\"/g" build/web/flutter_bootstrap.js > "build/web/flutter_bootstrap.${revision}.js"
+          sed -i "s/flutter_bootstrap\.js/flutter_bootstrap.${revision}.js/" build/web/index.html
           cp build/web/index.html build/web/404.html
           touch build/web/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
