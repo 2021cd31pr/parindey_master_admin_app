@@ -29,6 +29,7 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
   List<DeliveryPartner> _availableRiders = [];
   DeliveryPartner? _selectedRider;
   bool _isLoadingRiders = true;
+  bool _riderLoadFailed = false;
   bool _isSubmitting = false;
 
   @override
@@ -45,7 +46,10 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
   }
 
   Future<void> _fetchAvailableRiders() async {
-    setState(() => _isLoadingRiders = true);
+    setState(() {
+      _isLoadingRiders = true;
+      _riderLoadFailed = false;
+    });
     try {
       final riders = await _apiService.fetchDeliveryPartners(availableOnly: true);
       riders.sort(DeliveryPartner.compareFreeFirst);
@@ -62,7 +66,10 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _isLoadingRiders = false);
+        setState(() {
+          _isLoadingRiders = false;
+          _riderLoadFailed = true;
+        });
       }
     }
   }
@@ -215,12 +222,22 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: LinearProgressIndicator(color: AppTheme.primaryAccent),
                     )
-                  else if (_availableRiders.isNotEmpty) ...[
+                  else if (_riderLoadFailed)
+                    TextButton(
+                      onPressed: _fetchAvailableRiders,
+                      child: const Text('Could not load riders. Retry'),
+                    )
+                  else if (_availableRiders.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 14),
+                      child: Text('No online riders are available for dispatch.'),
+                    )
+                  else ...[
                     DropdownButtonFormField<DeliveryPartner>(
                       initialValue: _selectedRider,
                       isExpanded: true,
                       decoration: InputDecoration(
-                        labelText: 'Select Online Rider (Free Riders First)*',
+                        labelText: 'Select online rider',
                         prefixIcon: const Icon(Icons.two_wheeler, size: 18, color: AppTheme.successText),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

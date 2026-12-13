@@ -347,38 +347,36 @@ class ApiService {
     }
   }
 
-  /// 11. GET /api/v1/master-admin/delivery-partners?available=true&cityId={cityId}
+  /// Fetches the full rider roster for the selected filters.
   Future<List<DeliveryPartner>> fetchDeliveryPartners({String? cityId, bool? availableOnly}) async {
-    final queryParams = <String, String>{};
+    const pageSize = 100;
+    final queryParams = <String, String>{'size': '$pageSize'};
     if (cityId != null && cityId.isNotEmpty) queryParams['cityId'] = cityId;
     if (availableOnly == true) {
-      queryParams['available'] = 'true';
       queryParams['availableOnly'] = 'true';
     }
 
-    http.Response response;
-    try {
-      final uri = Uri.parse('$baseUrl/api/v1/master-admin/delivery-partners')
-          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      response = await _client.get(uri, headers: _headers).timeout(requestTimeout);
-
+    final roster = <String, DeliveryPartner>{};
+    for (var page = 0; ; page++) {
+      queryParams['page'] = '$page';
+      final uri = Uri.parse('$baseUrl/api/v1/admin/delivery-partners')
+          .replace(queryParameters: queryParams);
+      final response = await _executeWithTimeout(
+        () => _client.get(uri, headers: _headers),
+      );
       if (response.statusCode != 200) {
-        final fallbackUri = Uri.parse('$baseUrl/api/v1/admin/delivery-partners')
-            .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-        response = await _client.get(fallbackUri, headers: _headers).timeout(requestTimeout);
+        throw Exception('Failed to fetch delivery partners [HTTP ${response.statusCode}]');
       }
-    } catch (_) {
-      final fallbackUri = Uri.parse('$baseUrl/api/v1/admin/delivery-partners')
-          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      response = await _executeWithTimeout(() => _client.get(fallbackUri, headers: _headers));
-    }
-
-    if (response.statusCode == 200) {
       final decoded = json.decode(response.body);
-      List<dynamic> list = decoded is List ? decoded : (decoded['content'] ?? []);
-      return list.map((dp) => DeliveryPartner.fromJson(dp)).toList();
-    } else {
-      throw Exception('Failed to fetch delivery partners [HTTP ${response.statusCode}]');
+      final List<dynamic> entries = decoded is List ? decoded : decoded['content'];
+      final previousCount = roster.length;
+      for (final entry in entries) {
+        final rider = DeliveryPartner.fromJson(entry);
+        roster[rider.id] = rider;
+      }
+      if (entries.length < pageSize || roster.length == previousCount) {
+        return roster.values.toList();
+      }
     }
   }
 
