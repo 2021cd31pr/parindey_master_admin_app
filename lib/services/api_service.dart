@@ -2,7 +2,6 @@ import 'rider_collection_access.dart';
 import '../models/hotel_payout.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/accounting_summary.dart';
@@ -1013,25 +1012,25 @@ class ApiService {
   }
 
   /// 35. POST /api/v1/upload/image (Upload optimized image from camera/gallery)
-  Future<String> uploadImage(File imageFile) async {
+  Future<String> uploadImage(Uint8List bytes) async {
     try {
       final request = http.MultipartRequest(
         'POST',
         Uri.parse('$baseUrl/api/v1/upload/image'),
       );
       request.files.add(
-        await http.MultipartFile.fromPath('file', imageFile.path),
+        http.MultipartFile.fromBytes('file', bytes, filename: 'shop-image.jpg'),
       );
 
-      final streamedResponse = await request.send().timeout(requestTimeout);
-      final response = await http.Response.fromStream(streamedResponse);
+      final response = await _client.send(request)
+          .then(http.Response.fromStream).timeout(requestTimeout);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = json.decode(response.body);
         if (decoded is Map<String, dynamic>) {
-          final uploaded = decoded['fullUrl'] ?? decoded['url'] ?? decoded['imageUrl'];
+          final uploaded = decoded['url'] ?? decoded['fullUrl'] ?? decoded['imageUrl'];
           if (uploaded != null && uploaded.toString().isNotEmpty) {
-            return uploaded.toString();
+            return Uri.parse(baseUrl).resolve(uploaded.toString()).toString();
           }
         }
         throw Exception('Server did not return an image URL.');

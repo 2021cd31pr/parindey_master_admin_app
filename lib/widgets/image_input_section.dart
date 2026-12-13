@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
@@ -28,7 +28,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
 
   // 0 = Camera / Gallery, 1 = Image URL
   late int _mode;
-  File? _pickedFile;
+  Uint8List? _pickedBytes;
   bool _isProcessing = false;
   String? _optimizationSummary;
 
@@ -39,29 +39,24 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
   }
 
   void _setUploading(bool val) {
-    if (mounted) {
-      setState(() => _isProcessing = val);
-    }
+    if (!mounted) return;
+    setState(() => _isProcessing = val);
     widget.onUploadingChanged?.call(val);
   }
 
   Future<void> _pickOptimizeAndUpload(ImageSource source) async {
+    if (_isProcessing) return;
+    _setUploading(true);
     try {
       final optimized = await ImageUploadHelper.pickAndOptimize(source);
-      if (optimized == null) return;
+      if (!mounted || optimized == null) return;
+
+      final uploadedUrl = await _apiService.uploadImage(optimized.bytes);
 
       if (mounted) {
         setState(() {
-          _pickedFile = optimized.file;
+          _pickedBytes = optimized.bytes;
           _optimizationSummary = optimized.summaryText;
-        });
-      }
-      _setUploading(true);
-
-      final uploadedUrl = await _apiService.uploadImage(optimized.file);
-
-      if (mounted) {
-        setState(() {
           widget.controller.text = uploadedUrl;
         });
         ScaffoldMessenger.of(context).showSnackBar(
@@ -88,7 +83,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
   @override
   Widget build(BuildContext context) {
     final currentUrl = widget.controller.text.trim();
-    final hasPreview = _pickedFile != null || currentUrl.isNotEmpty;
+    final hasPreview = _pickedBytes != null || currentUrl.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +109,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
             children: [
               Expanded(
                 child: GestureDetector(
-                  onTap: () => setState(() => _mode = 0),
+                  onTap: _isProcessing ? null : () => setState(() => _mode = 0),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
@@ -145,7 +140,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
               ),
               Expanded(
                 child: GestureDetector(
-                  onTap: () => setState(() => _mode = 1),
+                  onTap: _isProcessing ? null : () => setState(() => _mode = 1),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
@@ -224,7 +219,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
           TextFormField(
             controller: widget.controller,
             onChanged: (_) => setState(() {
-              _pickedFile = null;
+              _pickedBytes = null;
               _optimizationSummary = null;
             }),
             decoration: InputDecoration(
@@ -298,8 +293,8 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: _pickedFile != null
-                    ? Image.file(_pickedFile!, height: 120, width: double.infinity, fit: BoxFit.cover)
+                child: _pickedBytes != null
+                    ? Image.memory(_pickedBytes!, height: 120, width: double.infinity, fit: BoxFit.cover)
                     : Image.network(
                         currentUrl,
                         height: 120,
@@ -324,7 +319,7 @@ class _AdminImageInputSectionState extends State<AdminImageInputSection> {
                     icon: const Icon(Icons.close, size: 15, color: Colors.white),
                     onPressed: () {
                       setState(() {
-                        _pickedFile = null;
+                      _pickedBytes = null;
                         _optimizationSummary = null;
                         widget.controller.clear();
                       });

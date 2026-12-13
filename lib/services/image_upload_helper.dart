@@ -1,15 +1,14 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
 class OptimizedPickedImage {
-  final File file;
+  final Uint8List bytes;
   final int originalBytes;
   final int optimizedBytes;
 
   const OptimizedPickedImage({
-    required this.file,
+    required this.bytes,
     required this.originalBytes,
     required this.optimizedBytes,
   });
@@ -43,18 +42,13 @@ class ImageUploadHelper {
     );
     if (picked == null) return null;
 
-    final File rawFile = File(picked.path);
-    final Uint8List rawBytes = await rawFile.readAsBytes();
+    final Uint8List rawBytes = await picked.readAsBytes();
     final int originalSize = rawBytes.length;
 
     final Uint8List optimizedBytes = await compute(_optimizeBytesIsolate, rawBytes);
 
-    final String tempPath =
-        '${Directory.systemTemp.path}${Platform.pathSeparator}parindey_admin_opt_${DateTime.now().microsecondsSinceEpoch}.jpg';
-    final File optimizedFile = await File(tempPath).writeAsBytes(optimizedBytes, flush: true);
-
     return OptimizedPickedImage(
-      file: optimizedFile,
+      bytes: optimizedBytes,
       originalBytes: originalSize,
       optimizedBytes: optimizedBytes.length,
     );
@@ -70,7 +64,7 @@ class ImageUploadHelper {
 Uint8List _optimizeBytesIsolate(Uint8List rawBytes) {
   final img.Image? decoded = img.decodeImage(rawBytes);
   if (decoded == null) {
-    return rawBytes;
+    throw const FormatException('Choose a supported image such as JPG, PNG, or WebP.');
   }
 
   img.Image working = img.bakeOrientation(decoded);
