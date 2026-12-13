@@ -15,6 +15,19 @@ class AdminOrder {
   final int itemsCount;
   final String? prepEndsAt;
   final int prepExtendedCount;
+  final String? pickedUpAt;
+
+  bool get hasRider =>
+      (deliveryPartnerId?.trim().isNotEmpty ?? false) ||
+      (deliveryPartnerPhone?.trim().isNotEmpty ?? false);
+  bool get isClosed => status == 'DELIVERED' || status == 'CANCELLED';
+  bool get needsDispatchReview => !isClosed && !hasRider &&
+      ((pickedUpAt?.isNotEmpty ?? false) ||
+          const {
+            'RIDER_ASSIGNED', 'OUT_FOR_PICKUP', 'REACHED_RESTAURANT',
+            'OUT_FOR_DELIVERY', 'ARRIVED_AT_CUSTOMER',
+          }.contains(status));
+  bool get needsRider => !isClosed && !hasRider && !needsDispatchReview;
 
   // Financial Settlement Breakdown Fields
   final double foodSubtotal;
@@ -46,6 +59,7 @@ class AdminOrder {
     this.itemsCount = 1,
     this.prepEndsAt,
     this.prepExtendedCount = 0,
+    this.pickedUpAt,
     this.foodSubtotal = 0.0,
     this.packagingCharge = 0.0,
     this.deliveryFee = 0.0,
@@ -69,7 +83,7 @@ class AdminOrder {
       customerPhone: json['customerPhone']?.toString() ?? json['user']?['phone']?.toString() ?? json['customerPhone']?.toString() ?? '',
       deliveryAddress: json['deliveryAddress']?.toString() ?? json['address']?.toString() ?? '',
       totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? (json['totalPrice'] as num?)?.toDouble() ?? 0.0,
-      status: json['status']?.toString().toUpperCase() ?? 'PLACED',
+      status: json['status']?.toString().trim().toUpperCase() ?? 'PLACED',
       createdAt: json['createdAt']?.toString() ?? json['orderTime']?.toString() ?? '',
       deliveryPartnerId: json['deliveryPartnerId']?.toString() ?? json['deliveryPartner']?['id']?.toString(),
       deliveryPartnerName: json['deliveryPartnerName']?.toString() ?? json['deliveryPartner']?['name']?.toString(),
@@ -77,6 +91,7 @@ class AdminOrder {
       itemsCount: (json['itemsCount'] as num?)?.toInt() ?? (json['items'] as List?)?.length ?? 1,
       prepEndsAt: json['prepEndsAt']?.toString() ?? json['estimatedPrepTime']?.toString(),
       prepExtendedCount: (json['prepExtendedCount'] as num?)?.toInt() ?? 0,
+      pickedUpAt: json['pickedUpAt']?.toString(),
       foodSubtotal: (json['foodSubtotal'] as num?)?.toDouble() ?? (json['itemTotal'] as num?)?.toDouble() ?? 0.0,
       packagingCharge: (json['packagingCharge'] as num?)?.toDouble() ?? (json['packingCharge'] as num?)?.toDouble() ?? 0.0,
       deliveryFee: (json['deliveryFee'] as num?)?.toDouble() ?? (json['deliveryCharge'] as num?)?.toDouble() ?? 0.0,

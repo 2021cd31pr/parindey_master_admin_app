@@ -96,21 +96,14 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
     }
   }
 
-  bool _hasNoRider(AdminOrder order) {
-    return order.deliveryPartnerId == null &&
-        (order.deliveryPartnerPhone == null || order.deliveryPartnerPhone!.trim().isEmpty);
-  }
-
-  bool _isClosed(AdminOrder order) {
-    return order.status == 'DELIVERED' || order.status == 'CANCELLED';
-  }
-
   List<AdminOrder> _filterOrdersByStatus(String tabKey) {
     Iterable<AdminOrder> base;
     if (tabKey == 'NEW' || tabKey == 'NEEDS_RIDER') {
-      base = _orders.where((o) => _hasNoRider(o) && !_isClosed(o));
+      base = _orders.where((o) => o.needsRider);
+    } else if (tabKey == 'REVIEW') {
+      base = _orders.where((o) => o.needsDispatchReview);
     } else if (tabKey == 'ACTIVE') {
-      base = _orders.where((o) => !_hasNoRider(o) && !_isClosed(o));
+      base = _orders.where((o) => o.hasRider && !o.isClosed);
     } else if (tabKey == 'DELIVERED') {
       base = _orders.where((o) => o.status == 'DELIVERED');
     } else {
@@ -173,8 +166,9 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
   }
 
   Widget _buildBody() {
-    final needsRiderCount = _orders.where((o) => _hasNoRider(o) && !_isClosed(o)).length;
-    final activeWithRiderCount = _orders.where((o) => !_hasNoRider(o) && !_isClosed(o)).length;
+    final needsRiderCount = _orders.where((o) => o.needsRider).length;
+    final reviewCount = _orders.where((o) => o.needsDispatchReview).length;
+    final activeWithRiderCount = _orders.where((o) => o.hasRider && !o.isClosed).length;
     final deliveredCount = _orders.where((o) => o.status == 'DELIVERED').length;
     final cancelledCount = _orders.where((o) => o.status == 'CANCELLED').length;
     final filtered = _filterOrdersByStatus(_selectedTab);
@@ -268,6 +262,13 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                   displayValue: '$activeWithRiderCount',
                                   color: AppTheme.secondaryAccent,
                                 ),
+                                if (reviewCount > 0)
+                                  GraphBarItem(
+                                    label: 'Needs Review',
+                                    value: reviewCount.toDouble(),
+                                    displayValue: '$reviewCount',
+                                    color: AppTheme.warningText,
+                                  ),
                                 GraphBarItem(
                                   label: 'Delivered',
                                   value: deliveredCount.toDouble(),
@@ -287,7 +288,7 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                               subtitle: 'Tap or hover any stage slice',
                               animationSeed: _animSeed,
                               centerTitle: 'Open Queue',
-                              centerValue: '${needsRiderCount + activeWithRiderCount}',
+                              centerValue: '${needsRiderCount + activeWithRiderCount + reviewCount}',
                               segments: [
                                 DonutSegment(
                                   label: 'Needs Rider',
@@ -301,6 +302,13 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                   displayValue: '$activeWithRiderCount',
                                   color: AppTheme.secondaryAccent,
                                 ),
+                                if (reviewCount > 0)
+                                  DonutSegment(
+                                    label: 'Needs Review',
+                                    value: reviewCount.toDouble(),
+                                    displayValue: '$reviewCount',
+                                    color: AppTheme.warningText,
+                                  ),
                                 DonutSegment(
                                   label: 'Delivered',
                                   value: deliveredCount.toDouble(),
@@ -325,6 +333,8 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                 child: Row(
                                   children: [
                                     _tabChip('NEEDS_RIDER', 'Needs Rider ($needsRiderCount)', AppTheme.errorText),
+                                    if (reviewCount > 0 || _selectedTab == 'REVIEW')
+                                      _tabChip('REVIEW', 'Needs Review ($reviewCount)', AppTheme.warningText),
                                     _tabChip('ACTIVE', 'With Rider ($activeWithRiderCount)', AppTheme.secondaryAccent),
                                     _tabChip('DELIVERED', 'Delivered ($deliveredCount)', AppTheme.successText),
                                     _tabChip('ALL', 'All Orders (${_orders.length})', AppTheme.primaryAccent),
@@ -356,16 +366,16 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                             ResponsiveGrid(
                               maxColumns: 3,
                               children: filtered.map((order) {
-                                final canAssign = !_isClosed(order);
+                                final canAssign = !order.isClosed;
                                 final statusColor = _statusTextColor(order.status);
                                 final statusBg = _statusBgColor(order.status);
 
                                 return GlassContainer(
                                   borderRadius: 14,
                                   padding: const EdgeInsets.all(14),
-                                  borderColor: _hasNoRider(order) && canAssign
-                                      ? AppTheme.errorText.withValues(alpha: 0.45)
-                                      : AppTheme.borderLight,
+                                  borderColor: order.needsDispatchReview
+                                      ? AppTheme.warningText.withValues(alpha: 0.45)
+                                      : (order.needsRider ? AppTheme.errorText.withValues(alpha: 0.45) : AppTheme.borderLight),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -496,6 +506,14 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                           ),
                                         ),
                                       ],
+                                      if (order.needsDispatchReview)
+                                        const Padding(
+                                          padding: EdgeInsets.only(top: 8),
+                                          child: Text(
+                                            'Pickup or delivery progress is recorded, but no rider is assigned. Verify the order before assigning a rider.',
+                                            style: TextStyle(color: AppTheme.warningText, fontSize: 11),
+                                          ),
+                                        ),
                                       if (canAssign) ...[
                                         const SizedBox(height: 10),
                                         SizedBox(
@@ -504,7 +522,7 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                             onPressed: () => _openDispatchDialog(order),
                                             icon: const Icon(Icons.delivery_dining, size: 16),
                                             label: Text(
-                                              _hasNoRider(order) ? 'Assign Delivery Partner' : 'Re-Assign Delivery Partner',
+                                              order.hasRider ? 'Re-Assign Delivery Partner' : 'Assign Delivery Partner',
                                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                                             ),
                                           ),
