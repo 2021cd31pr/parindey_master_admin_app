@@ -100,6 +100,8 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
     Iterable<AdminOrder> base;
     if (tabKey == 'NEW' || tabKey == 'NEEDS_RIDER') {
       base = _orders.where((o) => o.needsRider);
+    } else if (tabKey == 'PENDING') {
+      base = _orders.where((o) => o.isPendingOffer);
     } else if (tabKey == 'REVIEW') {
       base = _orders.where((o) => o.needsDispatchReview);
     } else if (tabKey == 'ACTIVE') {
@@ -167,6 +169,7 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
 
   Widget _buildBody() {
     final needsRiderCount = _orders.where((o) => o.needsRider).length;
+    final pendingOfferCount = _orders.where((o) => o.isPendingOffer).length;
     final reviewCount = _orders.where((o) => o.needsDispatchReview).length;
     final activeWithRiderCount = _orders.where((o) => o.hasRider && !o.isClosed).length;
     final deliveredCount = _orders.where((o) => o.status == 'DELIVERED').length;
@@ -257,6 +260,12 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                   color: AppTheme.errorText,
                                 ),
                                 GraphBarItem(
+                                  label: 'Offer Pending',
+                                  value: pendingOfferCount.toDouble(),
+                                  displayValue: '$pendingOfferCount',
+                                  color: AppTheme.infoText,
+                                ),
+                                GraphBarItem(
                                   label: 'With Rider',
                                   value: activeWithRiderCount.toDouble(),
                                   displayValue: '$activeWithRiderCount',
@@ -288,13 +297,19 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                               subtitle: 'Tap or hover any stage slice',
                               animationSeed: _animSeed,
                               centerTitle: 'Open Queue',
-                              centerValue: '${needsRiderCount + activeWithRiderCount + reviewCount}',
+                              centerValue: '${needsRiderCount + pendingOfferCount + activeWithRiderCount + reviewCount}',
                               segments: [
                                 DonutSegment(
                                   label: 'Needs Rider',
                                   value: needsRiderCount.toDouble(),
                                   displayValue: '$needsRiderCount',
                                   color: AppTheme.errorText,
+                                ),
+                                DonutSegment(
+                                  label: 'Offer Pending',
+                                  value: pendingOfferCount.toDouble(),
+                                  displayValue: '$pendingOfferCount',
+                                  color: AppTheme.infoText,
                                 ),
                                 DonutSegment(
                                   label: 'With Rider',
@@ -333,6 +348,7 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                 child: Row(
                                   children: [
                                     _tabChip('NEEDS_RIDER', 'Needs Rider ($needsRiderCount)', AppTheme.errorText),
+                                    _tabChip('PENDING', 'Offer Pending ($pendingOfferCount)', AppTheme.infoText),
                                     if (reviewCount > 0 || _selectedTab == 'REVIEW')
                                       _tabChip('REVIEW', 'Needs Review ($reviewCount)', AppTheme.warningText),
                                     _tabChip('ACTIVE', 'With Rider ($activeWithRiderCount)', AppTheme.secondaryAccent),
@@ -392,7 +408,8 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                             decoration: BoxDecoration(color: statusBg, borderRadius: BorderRadius.circular(8)),
-                                            child: Text(order.status, style: TextStyle(color: statusColor, fontSize: 9, fontWeight: FontWeight.bold)),
+                                            child: Text(order.isPendingOffer ? 'OFFER PENDING' : order.status,
+                                                style: TextStyle(color: statusColor, fontSize: 9, fontWeight: FontWeight.bold)),
                                           ),
                                         ],
                                       ),
@@ -497,7 +514,7 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                               const SizedBox(width: 6),
                                               Expanded(
                                                 child: Text(
-                                                  'Rider: ${order.deliveryPartnerName} (${order.deliveryPartnerPhone ?? "N/A"})',
+                                                  '${order.isPendingOffer ? "Offer sent to" : "Rider"}: ${order.deliveryPartnerName} (${order.deliveryPartnerPhone ?? "N/A"})',
                                                   style: const TextStyle(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.bold),
                                                   overflow: TextOverflow.ellipsis,
                                                 ),
@@ -522,7 +539,8 @@ class _AdminOrderDispatchScreenState extends State<AdminOrderDispatchScreen> {
                                             onPressed: () => _openDispatchDialog(order),
                                             icon: const Icon(Icons.delivery_dining, size: 16),
                                             label: Text(
-                                              order.hasRider ? 'Re-Assign Delivery Partner' : 'Assign Delivery Partner',
+                                              order.isPendingOffer ? 'Send Offer to Another Rider'
+                                                  : (order.hasRider ? 'Re-Assign Delivery Partner' : 'Assign Delivery Partner'),
                                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                                             ),
                                           ),

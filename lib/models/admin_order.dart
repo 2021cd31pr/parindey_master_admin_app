@@ -17,17 +17,18 @@ class AdminOrder {
   final int prepExtendedCount;
   final String? pickedUpAt;
 
-  bool get hasRider =>
-      (deliveryPartnerId?.trim().isNotEmpty ?? false) ||
-      (deliveryPartnerPhone?.trim().isNotEmpty ?? false);
+  bool get isPendingOffer => status == 'RIDER_ASSIGNED';
+  bool get hasRider => !isPendingOffer &&
+      ((deliveryPartnerId?.trim().isNotEmpty ?? false) ||
+      (deliveryPartnerPhone?.trim().isNotEmpty ?? false));
   bool get isClosed => status == 'DELIVERED' || status == 'CANCELLED';
-  bool get needsDispatchReview => !isClosed && !hasRider &&
+  bool get needsDispatchReview => !isClosed && !isPendingOffer && !hasRider &&
       ((pickedUpAt?.isNotEmpty ?? false) ||
           const {
-            'RIDER_ASSIGNED', 'OUT_FOR_PICKUP', 'REACHED_RESTAURANT',
+            'OUT_FOR_PICKUP', 'REACHED_RESTAURANT',
             'OUT_FOR_DELIVERY', 'ARRIVED_AT_CUSTOMER',
           }.contains(status));
-  bool get needsRider => !isClosed && !hasRider && !needsDispatchReview;
+  bool get needsRider => !isClosed && !isPendingOffer && !hasRider && !needsDispatchReview;
 
   // Financial Settlement Breakdown Fields
   final double foodSubtotal;
