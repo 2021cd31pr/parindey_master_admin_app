@@ -32,6 +32,51 @@ class RiderDetailHistoryScreen extends StatefulWidget {
 class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     with SingleTickerProviderStateMixin {
   final ApiService _apiService = ApiService();
+
+  Future<void> _showWalletHistory() async {
+    try {
+      final wallet = await _apiService.fetchRiderWallet(widget.partnerId);
+      if (!mounted) return;
+      final entries = (wallet['transactions'] as List<dynamic>? ?? []);
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('COD collection history'),
+          content: SizedBox(
+            width: 520,
+            height: 420,
+            child: Column(
+              children: [
+                Text('Unsettled: ₹${((wallet['unsettledPaise'] as num? ?? 0) / 100).toStringAsFixed(2)}'),
+                const Divider(),
+                Expanded(
+                  child: entries.isEmpty
+                      ? const Center(child: Text('No collections or settlements yet.'))
+                      : ListView.builder(
+                          itemCount: entries.length,
+                          itemBuilder: (context, index) {
+                            final entry = entries[index] as Map<String, dynamic>;
+                            final amount = (entry['amountPaise'] as num? ?? 0).toInt();
+                            return ListTile(
+                              title: Text(entry['type'] == 'COD_COLLECTION' ? 'COD collected' : 'Settled with admin'),
+                              subtitle: Text(entry['occurredAt']?.toString() ?? ''),
+                              trailing: Text('${amount >= 0 ? '+' : '-'}₹${(amount.abs() / 100).toStringAsFixed(2)}'),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
   late TabController _tabController;
 
   AdminRiderAccountingResponse? _accountingData;
@@ -565,6 +610,10 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                 OutlinedButton(
                                                   onPressed: _isMutating ? null : () => _updateCollection(settle: false),
                                                   child: const Text('Edit UPI ID'),
+                                                ),
+                                                OutlinedButton(
+                                                  onPressed: _showWalletHistory,
+                                                  child: const Text('COD history'),
                                                 ),
                                                 FilledButton(
                                                   onPressed: _isMutating || partner.unsettledCollectionPaise == 0

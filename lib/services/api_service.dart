@@ -609,6 +609,17 @@ class ApiService {
     return DeliveryPartner.fromJson(jsonDecode(response.body));
   }
 
+  Future<Map<String, dynamic>> fetchRiderWallet(String partnerId) async {
+    final response = await _executeWithTimeout(() => _client.get(
+      Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$partnerId/wallet'),
+      headers: _collectionHeaders,
+    ));
+    if (response.statusCode != 200) {
+      throw Exception('Could not load collection history (HTTP ${response.statusCode}).');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
   Future<DeliveryPartner> updateCollectionPartner(
     String partnerId, {
     String? upiId, int? expectedPaise,
