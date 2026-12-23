@@ -13,6 +13,7 @@ import '../widgets/groww_sales_chart.dart';
 import '../widgets/notification_bell_widget.dart';
 import '../widgets/web_responsive_layout.dart';
 import 'accounting_summary_screen.dart';
+import 'about_us_editor_screen.dart';
 import 'admin_order_dispatch_screen.dart';
 import 'dashboard_screen.dart';
 import 'delivery_partners_screen.dart';
@@ -56,6 +57,7 @@ class _AdminScreenState extends State<AdminScreen> {
     _NavSection(key: 'pricing', label: 'Pricing & Coupons', icon: Icons.settings_suggest, accent: AppTheme.primaryAccent),
     _NavSection(key: 'approvals', label: 'Shop Approvals', icon: Icons.storefront, accent: AppTheme.successText),
     _NavSection(key: 'alerts', label: 'Notifications', icon: Icons.notifications_active, accent: AppTheme.secondaryAccent),
+    _NavSection(key: 'about_us', label: 'About Us', icon: Icons.info_outline, accent: AppTheme.primaryAccent),
   ];
 
   int _selectedIndex = 0;
@@ -229,6 +231,8 @@ class _AdminScreenState extends State<AdminScreen> {
         return const RestaurantApplicationsScreen(embedded: true);
       case 8:
         return const NotificationsInboxScreen(embedded: true);
+      case 9:
+        return const AboutUsEditorScreen();
       default:
         return _buildOverviewWorkspace();
     }

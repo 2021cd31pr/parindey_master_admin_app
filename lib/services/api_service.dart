@@ -30,6 +30,26 @@ class ApiService {
     'Accept': 'application/json',
   };
 
+  Future<Map<String, String>> fetchAboutUs() async {
+    final response = await _executeWithTimeout(() => _client.get(
+      Uri.parse('$baseUrl/api/v1/admin/about-us'), headers: _headers));
+    if (response.statusCode != 200) throw Exception('Could not load About Us');
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return {
+      'title': data['title']?.toString() ?? '',
+      'body': data['body']?.toString() ?? '',
+    };
+  }
+
+  Future<void> saveAboutUs(String title, String body) async {
+    final response = await _executeWithTimeout(() => _client.put(
+      Uri.parse('$baseUrl/api/v1/admin/about-us'),
+      headers: _headers,
+      body: jsonEncode({'title': title, 'body': body}),
+    ));
+    if (response.statusCode != 200) throw Exception('Could not save About Us');
+  }
+
   Future<http.Response> _executeWithTimeout(Future<http.Response> Function() httpCall) async {
     try {
       final response = await httpCall().timeout(requestTimeout);
