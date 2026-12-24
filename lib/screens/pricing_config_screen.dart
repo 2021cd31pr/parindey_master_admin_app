@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/pricing_config.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -49,7 +50,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
   bool _enforceMaxRadius = false;
   late TextEditingController _longDistFeeCtrl;
   late TextEditingController _riderBasePayoutCtrl;
+  late TextEditingController _riderBaseIncentiveCtrl;
   late TextEditingController _riderExtraPayoutCtrl;
+  late TextEditingController _riderExtraIncentiveCtrl;
 
   @override
   void initState() {
@@ -80,8 +83,10 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
     _baseDistCtrl = TextEditingController(text: '3.0');
     _maxRadiusCtrl = TextEditingController(text: '8.0');
     _longDistFeeCtrl = TextEditingController(text: '10.0');
-    _riderBasePayoutCtrl = TextEditingController(text: '30.0');
-    _riderExtraPayoutCtrl = TextEditingController(text: '8.0');
+    _riderBasePayoutCtrl = TextEditingController(text: '23.0');
+    _riderBaseIncentiveCtrl = TextEditingController(text: '7.0');
+    _riderExtraPayoutCtrl = TextEditingController(text: '7.0');
+    _riderExtraIncentiveCtrl = TextEditingController(text: '3.0');
   }
 
   void _populateFromConfig(PricingConfig cfg) {
@@ -109,7 +114,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
     _enforceMaxRadius = cfg.enforceMaxDeliveryRadius;
     _longDistFeeCtrl.text = cfg.longDistanceFeePerKm.toString();
     _riderBasePayoutCtrl.text = cfg.riderBasePayout.toString();
+    _riderBaseIncentiveCtrl.text = cfg.riderBaseIncentive.toString();
     _riderExtraPayoutCtrl.text = cfg.riderExtraPayoutPerKm.toString();
+    _riderExtraIncentiveCtrl.text = cfg.riderExtraIncentivePerKm.toString();
   }
 
   @override
@@ -133,7 +140,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
     _maxRadiusCtrl.dispose();
     _longDistFeeCtrl.dispose();
     _riderBasePayoutCtrl.dispose();
+    _riderBaseIncentiveCtrl.dispose();
     _riderExtraPayoutCtrl.dispose();
+    _riderExtraIncentiveCtrl.dispose();
     super.dispose();
   }
 
@@ -178,7 +187,8 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
       baseCouponAmount: double.tryParse(_baseCouponCtrl.text) ?? 25.0,
       couponStepIncrement: double.tryParse(_couponStepCtrl.text) ?? 25.0,
       customerPlatformFee: double.tryParse(_platformFeeCtrl.text) ?? 8.0,
-      packagingChargePercent: double.tryParse(_packagingPercentCtrl.text) ?? 4.0,
+      packagingChargePercent:
+          double.tryParse(_packagingPercentCtrl.text) ?? 4.0,
       packagingChargeCap: double.tryParse(_packagingCapCtrl.text) ?? 15.0,
       gstRatePercent: double.tryParse(_gstRateCtrl.text) ?? 5.0,
       freeDeliveryThreshold: double.tryParse(_freeDeliveryCtrl.text) ?? 299.0,
@@ -192,8 +202,11 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
       maxDeliveryRadiusKm: double.tryParse(_maxRadiusCtrl.text) ?? 8.0,
       enforceMaxDeliveryRadius: _enforceMaxRadius,
       longDistanceFeePerKm: double.tryParse(_longDistFeeCtrl.text) ?? 10.0,
-      riderBasePayout: double.tryParse(_riderBasePayoutCtrl.text) ?? 30.0,
-      riderExtraPayoutPerKm: double.tryParse(_riderExtraPayoutCtrl.text) ?? 8.0,
+      riderBasePayout: double.tryParse(_riderBasePayoutCtrl.text) ?? 23.0,
+      riderBaseIncentive: double.tryParse(_riderBaseIncentiveCtrl.text) ?? 7.0,
+      riderExtraPayoutPerKm: double.tryParse(_riderExtraPayoutCtrl.text) ?? 7.0,
+      riderExtraIncentivePerKm:
+          double.tryParse(_riderExtraIncentiveCtrl.text) ?? 3.0,
     );
 
     try {
@@ -206,7 +219,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Pricing, Commission & Delivery Slabs saved & refreshed!'),
+            content: Text(
+              'Pricing, Commission & Delivery Slabs saved & refreshed!',
+            ),
             backgroundColor: AppTheme.successText,
           ),
         );
@@ -240,7 +255,9 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
     final slab1 = double.tryParse(_slab1FeeCtrl.text) ?? 35.0;
     final slab2 = double.tryParse(_slab2FeeCtrl.text) ?? 25.0;
     final slab3 = double.tryParse(_slab3FeeCtrl.text) ?? 12.0;
-    final riderBase = double.tryParse(_riderBasePayoutCtrl.text) ?? 30.0;
+    final riderBase =
+        (double.tryParse(_riderBasePayoutCtrl.text) ?? 23.0) +
+        (double.tryParse(_riderBaseIncentiveCtrl.text) ?? 7.0);
 
     return MutationLoadingOverlay(
       isLoading: _isSaving,
@@ -253,10 +270,15 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                 final compact = constraints.maxWidth < 580;
                 return Container(
                   width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 24, vertical: 12),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 14 : 24,
+                    vertical: 12,
+                  ),
                   decoration: const BoxDecoration(
                     color: AppTheme.surfaceColor,
-                    border: Border(bottom: BorderSide(color: AppTheme.borderLight)),
+                    border: Border(
+                      bottom: BorderSide(color: AppTheme.borderLight),
+                    ),
                   ),
                   child: Wrap(
                     alignment: WrapAlignment.spaceBetween,
@@ -267,14 +289,31 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.settings_suggest, color: AppTheme.primaryAccent, size: 22),
+                          const Icon(
+                            Icons.settings_suggest,
+                            color: AppTheme.primaryAccent,
+                            size: 22,
+                          ),
                           const SizedBox(width: 10),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('PRICING, COMMISSION & COUPONS', style: TextStyle(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
+                              const Text(
+                                'PRICING, COMMISSION & COUPONS',
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               if (!compact)
-                                const Text('Platform take-rate, coupon savings gap, delivery slabs & rider payouts', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                                const Text(
+                                  'Platform take-rate, coupon savings gap, delivery slabs & rider payouts',
+                                  style: TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 11,
+                                  ),
+                                ),
                             ],
                           ),
                         ],
@@ -285,11 +324,20 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                           ElevatedButton.icon(
                             onPressed: _isSaving ? null : _saveConfig,
                             icon: const Icon(Icons.check, size: 16),
-                            label: Text(compact ? 'Save' : 'Save Changes', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            label: Text(
+                              compact ? 'Save' : 'Save Changes',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 6),
                           IconButton(
-                            icon: const Icon(Icons.refresh, color: AppTheme.textPrimary),
+                            icon: const Icon(
+                              Icons.refresh,
+                              color: AppTheme.textPrimary,
+                            ),
                             onPressed: _loadConfig,
                             tooltip: 'Refresh Config',
                           ),
@@ -300,12 +348,16 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                 );
               },
             ),
-          TopSyncProgressBar(active: _isRefreshing, label: 'Refreshing pricing rules...'),
+          TopSyncProgressBar(
+            active: _isRefreshing,
+            label: 'Refreshing pricing rules...',
+          ),
           Expanded(
             child: _isLoading
                 ? const DarkPulseLoader(
                     message: 'Loading global pricing configuration...',
-                    subMessage: 'Syncing commission slabs & delivery distance rules',
+                    subMessage:
+                        'Syncing commission slabs & delivery distance rules',
                   )
                 : SingleChildScrollView(
                     child: WebPageBody(
@@ -326,19 +378,22 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                   GraphBarItem(
                                     label: 'Parindey %',
                                     value: hotelComm,
-                                    displayValue: '${hotelComm.toStringAsFixed(1)}%',
+                                    displayValue:
+                                        '${hotelComm.toStringAsFixed(1)}%',
                                     color: AppTheme.primaryAccent,
                                   ),
                                   GraphBarItem(
                                     label: 'Swiggy/Zomato',
                                     value: compComm,
-                                    displayValue: '${compComm.toStringAsFixed(1)}%',
+                                    displayValue:
+                                        '${compComm.toStringAsFixed(1)}%',
                                     color: AppTheme.warningText,
                                   ),
                                   GraphBarItem(
                                     label: 'Coupon Gap',
                                     value: _calculatedGap,
-                                    displayValue: '${_calculatedGap.toStringAsFixed(1)}%',
+                                    displayValue:
+                                        '${_calculatedGap.toStringAsFixed(1)}%',
                                     color: AppTheme.successText,
                                   ),
                                 ],
@@ -349,10 +404,34 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                 animationSeed: _animSeed,
                                 chartHeight: 140,
                                 items: [
-                                  GraphBarItem(label: 'Slab 1 Fee', value: slab1, displayValue: '\u20B9${slab1.toStringAsFixed(0)}', color: AppTheme.errorText),
-                                  GraphBarItem(label: 'Slab 2 Fee', value: slab2, displayValue: '\u20B9${slab2.toStringAsFixed(0)}', color: AppTheme.warningText),
-                                  GraphBarItem(label: 'Slab 3 Fee', value: slab3, displayValue: '\u20B9${slab3.toStringAsFixed(0)}', color: AppTheme.infoText),
-                                  GraphBarItem(label: 'Rider Base', value: riderBase, displayValue: '\u20B9${riderBase.toStringAsFixed(0)}', color: AppTheme.successText),
+                                  GraphBarItem(
+                                    label: 'Slab 1 Fee',
+                                    value: slab1,
+                                    displayValue:
+                                        '\u20B9${slab1.toStringAsFixed(0)}',
+                                    color: AppTheme.errorText,
+                                  ),
+                                  GraphBarItem(
+                                    label: 'Slab 2 Fee',
+                                    value: slab2,
+                                    displayValue:
+                                        '\u20B9${slab2.toStringAsFixed(0)}',
+                                    color: AppTheme.warningText,
+                                  ),
+                                  GraphBarItem(
+                                    label: 'Slab 3 Fee',
+                                    value: slab3,
+                                    displayValue:
+                                        '\u20B9${slab3.toStringAsFixed(0)}',
+                                    color: AppTheme.infoText,
+                                  ),
+                                  GraphBarItem(
+                                    label: 'Rider Base',
+                                    value: riderBase,
+                                    displayValue:
+                                        '\u20B9${riderBase.toStringAsFixed(0)}',
+                                    color: AppTheme.successText,
+                                  ),
                                 ],
                               ),
                             ),
@@ -368,25 +447,31 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                     title: 'Commission & Coupon Savings',
                                     subtitle: 'Hotel commission vs competitors funds automated coupon tiers.',
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
                                             Expanded(
                                               child: _buildNumberInput(
-                                                controller: _hotelCommissionCtrl,
+                                                controller:
+                                                    _hotelCommissionCtrl,
                                                 label: 'Hotel Commission (%)*',
                                                 hint: '18.0',
-                                                onChanged: (_) => setState(() {}),
+                                                onChanged: (_) =>
+                                                    setState(() {}),
                                               ),
                                             ),
                                             const SizedBox(width: 10),
                                             Expanded(
                                               child: _buildNumberInput(
-                                                controller: _competitorCommissionCtrl,
-                                                label: 'Swiggy/Zomato Rate (%)*',
+                                                controller:
+                                                    _competitorCommissionCtrl,
+                                                label:
+                                                    'Swiggy/Zomato Rate (%)*',
                                                 hint: '28.0',
-                                                onChanged: (_) => setState(() {}),
+                                                onChanged: (_) =>
+                                                    setState(() {}),
                                               ),
                                             ),
                                           ],
@@ -396,17 +481,30 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                           padding: const EdgeInsets.all(10),
                                           decoration: BoxDecoration(
                                             color: AppTheme.successBg,
-                                            borderRadius: BorderRadius.circular(10),
-                                            border: Border.all(color: AppTheme.successText.withValues(alpha: 0.35)),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                            border: Border.all(
+                                              color: AppTheme.successText
+                                                  .withValues(alpha: 0.35),
+                                            ),
                                           ),
                                           child: Row(
                                             children: [
-                                              const Icon(Icons.stars, color: AppTheme.successText, size: 20),
+                                              const Icon(
+                                                Icons.stars,
+                                                color: AppTheme.successText,
+                                                size: 20,
+                                              ),
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: Text(
                                                   'Commission Savings Gap: ${_calculatedGap.toStringAsFixed(1)}% (funded directly into customer discounts)',
-                                                  style: const TextStyle(color: AppTheme.successText, fontWeight: FontWeight.bold, fontSize: 12),
+                                                  style: const TextStyle(
+                                                    color: AppTheme.successText,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 12,
+                                                  ),
                                                 ),
                                               ),
                                             ],
@@ -426,14 +524,22 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                             Expanded(
                                               child: _buildNumberInput(
                                                 controller: _couponStepCtrl,
-                                                label: 'Step Increment (\u20B9)*',
+                                                label:
+                                                    'Step Increment (\u20B9)*',
                                                 hint: '25.0',
                                               ),
                                             ),
                                           ],
                                         ),
                                         const SizedBox(height: 12),
-                                        const Text('Live Coupon Slabs Preview:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary)),
+                                        const Text(
+                                          'Live Coupon Slabs Preview:',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                            color: AppTheme.textPrimary,
+                                          ),
+                                        ),
                                         const SizedBox(height: 6),
                                         _buildCouponSlabsPreview(),
                                       ],
@@ -447,17 +553,42 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                       children: [
                                         Row(
                                           children: [
-                                            Expanded(child: _buildNumberInput(controller: _platformFeeCtrl, label: 'Platform Fee (\u20B9)*', hint: '8.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _platformFeeCtrl,
+                                                label: 'Platform Fee (\u20B9)*',
+                                                hint: '8.0',
+                                              ),
+                                            ),
                                             const SizedBox(width: 10),
-                                            Expanded(child: _buildNumberInput(controller: _gstRateCtrl, label: 'Govt GST Rate (%)*', hint: '5.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _gstRateCtrl,
+                                                label: 'Govt GST Rate (%)*',
+                                                hint: '5.0',
+                                              ),
+                                            ),
                                           ],
                                         ),
                                         const SizedBox(height: 12),
                                         Row(
                                           children: [
-                                            Expanded(child: _buildNumberInput(controller: _packagingPercentCtrl, label: 'Packaging Charge (%)*', hint: '4.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller:
+                                                    _packagingPercentCtrl,
+                                                label: 'Packaging Charge (%)*',
+                                                hint: '4.0',
+                                              ),
+                                            ),
                                             const SizedBox(width: 10),
-                                            Expanded(child: _buildNumberInput(controller: _packagingCapCtrl, label: 'Packaging Cap (Max \u20B9)*', hint: '15.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _packagingCapCtrl,
+                                                label: 'Packaging Cap (Max \u20B9)*',
+                                                hint: '15.0',
+                                              ),
+                                            ),
                                           ],
                                         ),
                                       ],
@@ -473,29 +604,75 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                     subtitle: 'Order value thresholds for customer delivery fees.',
                                     child: Column(
                                       children: [
-                                        _buildNumberInput(controller: _freeDeliveryCtrl, label: 'Free Delivery Threshold (Order >= \u20B9)*', hint: '299.0'),
+                                        _buildNumberInput(
+                                          controller: _freeDeliveryCtrl,
+                                          label: 'Free Delivery Threshold (Order >= \u20B9)*',
+                                          hint: '299.0',
+                                        ),
                                         const SizedBox(height: 12),
                                         Row(
                                           children: [
-                                            Expanded(child: _buildNumberInput(controller: _slab1MaxCtrl, label: 'Slab 1 Max (\u20B9)*', hint: '150.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _slab1MaxCtrl,
+                                                label: 'Slab 1 Max (\u20B9)*',
+                                                hint: '150.0',
+                                              ),
+                                            ),
                                             const SizedBox(width: 10),
-                                            Expanded(child: _buildNumberInput(controller: _slab1FeeCtrl, label: 'Slab 1 Fee (\u20B9)*', hint: '35.0', onChanged: (_) => setState(() {}))),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _slab1FeeCtrl,
+                                                label: 'Slab 1 Fee (\u20B9)*',
+                                                hint: '35.0',
+                                                onChanged: (_) =>
+                                                    setState(() {}),
+                                              ),
+                                            ),
                                           ],
                                         ),
                                         const SizedBox(height: 10),
                                         Row(
                                           children: [
-                                            Expanded(child: _buildNumberInput(controller: _slab2MaxCtrl, label: 'Slab 2 Max (\u20B9)*', hint: '220.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _slab2MaxCtrl,
+                                                label: 'Slab 2 Max (\u20B9)*',
+                                                hint: '220.0',
+                                              ),
+                                            ),
                                             const SizedBox(width: 10),
-                                            Expanded(child: _buildNumberInput(controller: _slab2FeeCtrl, label: 'Slab 2 Fee (\u20B9)*', hint: '25.0', onChanged: (_) => setState(() {}))),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _slab2FeeCtrl,
+                                                label: 'Slab 2 Fee (\u20B9)*',
+                                                hint: '25.0',
+                                                onChanged: (_) =>
+                                                    setState(() {}),
+                                              ),
+                                            ),
                                           ],
                                         ),
                                         const SizedBox(height: 10),
                                         Row(
                                           children: [
-                                            Expanded(child: _buildNumberInput(controller: _slab3MaxCtrl, label: 'Slab 3 Max (\u20B9)*', hint: '298.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _slab3MaxCtrl,
+                                                label: 'Slab 3 Max (\u20B9)*',
+                                                hint: '298.0',
+                                              ),
+                                            ),
                                             const SizedBox(width: 10),
-                                            Expanded(child: _buildNumberInput(controller: _slab3FeeCtrl, label: 'Slab 3 Fee (\u20B9)*', hint: '12.0', onChanged: (_) => setState(() {}))),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _slab3FeeCtrl,
+                                                label: 'Slab 3 Fee (\u20B9)*',
+                                                hint: '12.0',
+                                                onChanged: (_) =>
+                                                    setState(() {}),
+                                              ),
+                                            ),
                                           ],
                                         ),
                                       ],
@@ -509,28 +686,100 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                                       children: [
                                         Row(
                                           children: [
-                                            Expanded(child: _buildNumberInput(controller: _baseDistCtrl, label: 'Base Distance (km)*', hint: '3.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _baseDistCtrl,
+                                                label: 'Base Distance (km)*',
+                                                hint: '3.0',
+                                              ),
+                                            ),
                                             const SizedBox(width: 10),
-                                            Expanded(child: _buildNumberInput(controller: _maxRadiusCtrl, label: 'Max Radius (km)*', hint: '8.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller: _maxRadiusCtrl,
+                                                label: 'Max Radius (km)*',
+                                                hint: '8.0',
+                                              ),
+                                            ),
                                           ],
                                         ),
                                         const SizedBox(height: 8),
                                         SwitchListTile(
                                           contentPadding: EdgeInsets.zero,
-                                          title: const Text('Enforce Max Delivery Radius Limit', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
-                                          subtitle: const Text('Block orders beyond max delivery radius', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                                          title: const Text(
+                                            'Enforce Max Delivery Radius Limit',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppTheme.textPrimary,
+                                            ),
+                                          ),
+                                          subtitle: const Text(
+                                            'Block orders beyond max delivery radius',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: AppTheme.textSecondary,
+                                            ),
+                                          ),
                                           value: _enforceMaxRadius,
-                                          activeThumbColor: AppTheme.primaryAccent,
-                                          onChanged: (val) => setState(() => _enforceMaxRadius = val),
+                                          activeThumbColor:
+                                              AppTheme.primaryAccent,
+                                          onChanged: (val) => setState(
+                                            () => _enforceMaxRadius = val,
+                                          ),
                                         ),
                                         const SizedBox(height: 8),
-                                        _buildNumberInput(controller: _longDistFeeCtrl, label: 'Customer Extra Fee Per Km (> 3 km) (\u20B9)*', hint: '10.0'),
+                                        _buildNumberInput(
+                                          controller: _longDistFeeCtrl,
+                                          label: 'Customer Extra Fee Per Km (> 3 km) (\u20B9)*',
+                                          hint: '10.0',
+                                        ),
                                         const SizedBox(height: 12),
                                         Row(
                                           children: [
-                                            Expanded(child: _buildNumberInput(controller: _riderBasePayoutCtrl, label: 'Rider Base Payout (<=3 km) (\u20B9)*', hint: '30.0', onChanged: (_) => setState(() {}))),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller:
+                                                    _riderBasePayoutCtrl,
+                                                label: 'Rider Base Payout (<=3 km) (\u20B9)*',
+                                                hint: '23.0',
+                                                onChanged: (_) =>
+                                                    setState(() {}),
+                                              ),
+                                            ),
                                             const SizedBox(width: 10),
-                                            Expanded(child: _buildNumberInput(controller: _riderExtraPayoutCtrl, label: 'Rider Extra Payout/Km (\u20B9)*', hint: '8.0')),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller:
+                                                    _riderBaseIncentiveCtrl,
+                                                label: 'Base Incentive (<=3 km) (\u20B9)*',
+                                                hint: '7.0',
+                                                onChanged: (_) =>
+                                                    setState(() {}),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller:
+                                                    _riderExtraPayoutCtrl,
+                                                label: 'Extra Base/Km (>3 km) (\u20B9)*',
+                                                hint: '7.0',
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: _buildNumberInput(
+                                                controller:
+                                                    _riderExtraIncentiveCtrl,
+                                                label: 'Extra Incentive/Km (\u20B9)*',
+                                                hint: '3.0',
+                                              ),
+                                            ),
                                           ],
                                         ),
                                       ],
@@ -543,10 +792,20 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15)),
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
+                                ),
                                 onPressed: _isSaving ? null : _saveConfig,
                                 icon: const Icon(Icons.check, size: 18),
-                                label: const Text('Save All Pricing Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                                label: const Text(
+                                  'Save All Pricing Settings',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -571,9 +830,19 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.textPrimary)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              color: AppTheme.textPrimary,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(subtitle, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+          Text(
+            subtitle,
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+          ),
           const Divider(height: 20),
           child,
         ],
@@ -593,10 +862,18 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+      buildCounter: (
+        context, {
+        required currentLength,
+        required isFocused,
+        maxLength,
+      }) => null,
       validator: (v) {
         if (v == null || v.trim().isEmpty) return 'Required';
         if (double.tryParse(v.trim()) == null) return 'Invalid number';
@@ -610,10 +887,26 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
     final slabs = _config.sampleCouponSlabs.isNotEmpty
         ? _config.sampleCouponSlabs
         : [
-            SampleCouponSlab(code: 'PARINDEY25', discountAmount: 25, minOrderAmount: 250),
-            SampleCouponSlab(code: 'PARINDEY50', discountAmount: 50, minOrderAmount: 500),
-            SampleCouponSlab(code: 'PARINDEY75', discountAmount: 75, minOrderAmount: 750),
-            SampleCouponSlab(code: 'PARINDEY100', discountAmount: 100, minOrderAmount: 1000),
+            SampleCouponSlab(
+              code: 'PARINDEY25',
+              discountAmount: 25,
+              minOrderAmount: 250,
+            ),
+            SampleCouponSlab(
+              code: 'PARINDEY50',
+              discountAmount: 50,
+              minOrderAmount: 500,
+            ),
+            SampleCouponSlab(
+              code: 'PARINDEY75',
+              discountAmount: 75,
+              minOrderAmount: 750,
+            ),
+            SampleCouponSlab(
+              code: 'PARINDEY100',
+              discountAmount: 100,
+              minOrderAmount: 1000,
+            ),
           ];
 
     return Container(
@@ -631,13 +924,30 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(color: AppTheme.infoBg, borderRadius: BorderRadius.circular(6)),
-                  child: Text(slab.code, style: const TextStyle(color: AppTheme.infoText, fontSize: 10, fontWeight: FontWeight.bold)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.infoBg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    slab.code,
+                    style: const TextStyle(
+                      color: AppTheme.infoText,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
                 Text(
                   '\u20B9${slab.discountAmount.toStringAsFixed(0)} OFF on \u20B9${slab.minOrderAmount.toStringAsFixed(0)}+',
-                  style: const TextStyle(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),
@@ -668,7 +978,10 @@ class _PricingConfigScreenState extends State<PricingConfigScreen> {
             child: ElevatedButton.icon(
               onPressed: _isSaving ? null : _saveConfig,
               icon: const Icon(Icons.check, size: 15),
-              label: const Text('Save', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              label: const Text(
+                'Save',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
         ],
