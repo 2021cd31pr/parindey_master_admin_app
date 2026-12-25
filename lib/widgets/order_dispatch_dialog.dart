@@ -31,6 +31,7 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
   bool _isLoadingRiders = true;
   bool _riderLoadFailed = false;
   bool _isSubmitting = false;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -51,16 +52,28 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
       _riderLoadFailed = false;
     });
     try {
-      final riders = await _apiService.fetchDeliveryPartners(availableOnly: true);
-      riders.sort(DeliveryPartner.compareFreeFirst);
+      final riders = await _apiService.fetchDeliveryPartners();
+      riders.sort((a, b) {
+        final aIneligible = a.isWalletBlocked ? 1 : 0;
+        final bIneligible = b.isWalletBlocked ? 1 : 0;
+        if (aIneligible != bIneligible) return aIneligible.compareTo(bIneligible);
+        final aAvail = a.available ? 0 : 1;
+        final bAvail = b.available ? 0 : 1;
+        if (aAvail != bAvail) return aAvail.compareTo(bAvail);
+        return DeliveryPartner.compareFreeFirst(a, b);
+      });
+      final eligibleRiders = riders.where((r) => !r.isWalletBlocked).toList();
+      final preferredRider =
+          eligibleRiders.where((r) => r.available).firstOrNull ??
+          eligibleRiders.firstOrNull;
       if (mounted) {
         setState(() {
           _availableRiders = riders;
           _isLoadingRiders = false;
-          if (_availableRiders.isNotEmpty) {
-            _selectedRider = _availableRiders.first;
-            _nameController.text = _selectedRider!.name;
-            _phoneController.text = _selectedRider!.phone;
+          if (preferredRider != null) {
+            _selectedRider = preferredRider;
+            _nameController.text = preferredRider.name;
+            _phoneController.text = preferredRider.phone;
           }
         });
       }
@@ -77,7 +90,16 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
   Future<void> _submit() async {
     setState(() {
       _autoValidateMode = AutovalidateMode.onUserInteraction;
+      _errorMessage = null;
     });
+
+    if (_selectedRider != null && _selectedRider!.isWalletBlocked) {
+      setState(() {
+        _errorMessage =
+            'Selected rider is ineligible (Wallet Full - Disabled). Please choose another rider.';
+      });
+      return;
+    }
 
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
@@ -105,11 +127,18 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
         }
       } catch (e) {
         if (mounted) {
-          setState(() => _isSubmitting = false);
+          final msg = e is ApiException
+              ? e.message
+              : e.toString().replaceFirst('Exception: ', '');
+          setState(() {
+            _isSubmitting = false;
+            _errorMessage = msg;
+          });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error assigning delivery partner: $e'),
+              content: Text(msg),
               backgroundColor: AppTheme.errorText,
+              duration: const Duration(seconds: 5),
             ),
           );
         }
@@ -243,15 +272,42 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                       ),
                       items: _availableRiders.map((rider) {
-                        final isFree = rider.isFree;
+                        final isIneligible = rider.isWalletBlocked;
+                        final isFree = !isIneligible && rider.available && rider.activeOrderCount == 0;
+                        final badgeText = isIneligible
+                            ? 'Wallet Full - Disabled'
+                            : !rider.available
+                            ? 'OFFLINE'
+                            : isFree
+                            ? 'FREE (0)'
+                            : '${rider.activeOrderCount} active';
+                        final badgeBg = isIneligible
+                            ? AppTheme.errorBg
+                            : !rider.available
+                            ? AppTheme.surfaceElevated
+                            : isFree
+                            ? AppTheme.successBg
+                            : AppTheme.warningBg;
+                        final badgeFg = isIneligible
+                            ? AppTheme.errorText
+                            : !rider.available
+                            ? AppTheme.textSecondary
+                            : isFree
+                            ? AppTheme.successText
+                            : AppTheme.warningText;
                         return DropdownMenuItem<DeliveryPartner>(
                           value: rider,
+                          enabled: !isIneligible,
                           child: Row(
                             children: [
                               Expanded(
                                 child: Text(
                                   '${rider.name} (${rider.phone})',
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: isIneligible ? AppTheme.textSecondary : AppTheme.textPrimary,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -259,13 +315,13 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: isFree ? AppTheme.successBg : AppTheme.warningBg,
+                                  color: badgeBg,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  isFree ? 'FREE (0)' : '${rider.activeOrderCount} active',
+                                  badgeText,
                                   style: TextStyle(
-                                    color: isFree ? AppTheme.successText : AppTheme.warningText,
+                                    color: badgeFg,
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -276,11 +332,12 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                         );
                       }).toList(),
                       onChanged: (rider) {
-                        if (rider != null) {
+                        if (rider != null && !rider.isWalletBlocked) {
                           setState(() {
                             _selectedRider = rider;
                             _nameController.text = rider.name;
                             _phoneController.text = rider.phone;
+                            _errorMessage = null;
                           });
                         }
                       },
@@ -351,7 +408,39 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+
+                  if (_errorMessage != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: AppTheme.errorBg,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppTheme.errorText.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.error_outline, color: AppTheme.errorText, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: const TextStyle(
+                                color: AppTheme.errorText,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
 
                   // Action Buttons
                   Row(

@@ -46,7 +46,7 @@ class DeliveryPartner {
   });
 
   bool get isFree => activeOrderCount == 0;
-  bool get isWalletBlocked => floatingWalletBalance > 2000.0;
+  bool get isWalletBlocked => settlementRequired || !active;
 
   static int compareFreeFirst(DeliveryPartner a, DeliveryPartner b) {
     final aFree = a.activeOrderCount == 0 ? 0 : 1;

@@ -21,6 +21,16 @@ import '../models/restaurant_kpi_response.dart';
 import '../models/rider_accounting.dart';
 import '../models/rider_detail_accounting_response.dart';
 
+class ApiException implements Exception {
+  final int statusCode;
+  final String message;
+
+  const ApiException({required this.statusCode, required this.message});
+
+  @override
+  String toString() => message;
+}
+
 class ApiService {
   static const String baseUrl = 'https://parindey-production.up.railway.app';
   static const Duration requestTimeout = Duration(seconds: 45);
@@ -396,7 +406,9 @@ class ApiService {
           )
           .timeout(requestTimeout);
 
-      if (response.statusCode != 200 && response.statusCode != 201) {
+      if (response.statusCode != 200 &&
+          response.statusCode != 201 &&
+          response.statusCode != 409) {
         response = await _client
             .post(
               Uri.parse(
@@ -420,8 +432,12 @@ class ApiService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       return AdminOrder.fromJson(json.decode(response.body));
     } else {
-      throw Exception(
-        'Failed to assign delivery partner [HTTP ${response.statusCode}]',
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _extractApiErrorMessage(
+          response,
+          'Failed to assign delivery partner',
+        ),
       );
     }
   }
@@ -689,6 +705,34 @@ class ApiService {
     if (response.statusCode == 200)
       return DeliveryPartner.fromJson(json.decode(response.body));
     throw Exception('Could not disable rider [HTTP ${response.statusCode}]');
+  }
+
+  Future<DeliveryPartner?> enableFloatingWallet(String partnerId) async {
+    final response = await _executeWithTimeout(
+      () => _client.post(
+        Uri.parse(
+          '$baseUrl/api/v1/admin/delivery-partners/$partnerId/enable-floating-wallet',
+        ),
+        headers: _headers,
+      ),
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      if (response.body.isNotEmpty) {
+        try {
+          final decoded = json.decode(response.body);
+          if (decoded is Map<String, dynamic>) {
+            return DeliveryPartner.fromJson(decoded);
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+    throw Exception(
+      _extractApiErrorMessage(
+        response,
+        'Failed to clear floating wallet & enable rider',
+      ),
+    );
   }
 
   Uri _collectionAccessUri([String suffix = '']) =>

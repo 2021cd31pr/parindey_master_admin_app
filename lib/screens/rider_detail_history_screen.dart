@@ -389,6 +389,107 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     }
   }
 
+  Future<void> _collectCashAndEnable() async {
+    final riderName =
+        _accountingData?.name ??
+        _collectionPartner?.name ??
+        widget.initialPartner?.name ??
+        'this rider';
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceColor,
+        title: const Text('Collect Cash & Enable Rider?'),
+        content: Text(
+          'Confirm you have physically collected the floating cash from $riderName and want to clear their wallet and enable their account?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.successText,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.check_circle_outline, size: 16),
+            label: const Text('Confirm & Enable'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      setState(() => _isMutating = true);
+      try {
+        await _apiService.enableFloatingWallet(widget.partnerId);
+        await _loadRiderAccounting(page: 0);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Floating cash collected & $riderName enabled.'),
+              backgroundColor: AppTheme.successText,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to enable rider wallet: $e'),
+              backgroundColor: AppTheme.errorText,
+            ),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isMutating = false);
+      }
+    }
+  }
+
+  Future<void> _togglePartnerActive(bool newActive) async {
+    final p = _collectionPartner ?? widget.initialPartner;
+    if (p == null) return;
+    setState(() => _isMutating = true);
+    try {
+      await _apiService.updateDeliveryPartner(
+        partnerId: p.id,
+        name: p.name,
+        phone: p.phone,
+        vehicleNumber: p.vehicleNumber,
+        active: newActive,
+        available: p.available,
+      );
+      await _loadRiderAccounting(page: 0);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              newActive
+                  ? 'Rider "${p.name}" enabled & floating wallet cleared.'
+                  : 'Rider "${p.name}" disabled.',
+            ),
+            backgroundColor: newActive ? AppTheme.successText : null,
+          ),
+        );
+      }
+    } catch (e) {
+      await _loadRiderAccounting(page: 0);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update rider status: $e'),
+            backgroundColor: AppTheme.errorText,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isMutating = false);
+    }
+  }
+
   String _formatShortTimestamp(String isoStr) {
     try {
       final dt = DateTime.parse(isoStr).toLocal();
@@ -434,6 +535,11 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
           deliveredOrders: initP?.totalDeliveries ?? 0,
           activeOrders: initP?.activeOrderCount ?? 0,
         );
+
+    final activePartner = _collectionPartner ?? initP;
+    final isActive = activePartner?.active ?? true;
+    final isSettlementRequired = activePartner?.settlementRequired ?? false;
+    final isWalletBlocked = isSettlementRequired || !isActive;
 
     final double walletToCollect = _collectionPartner != null
         ? _collectionPartner!.unsettledCollectionPaise / 100.0
@@ -535,102 +641,234 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                     GlassContainer(
                                       borderRadius: 16,
                                       padding: const EdgeInsets.all(14),
-                                      child: Row(
+                                      borderColor: isWalletBlocked
+                                          ? AppTheme.errorText.withValues(alpha: 0.6)
+                                          : AppTheme.borderLight,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          CircleAvatar(
-                                            backgroundColor: owesRider
-                                                ? AppTheme.errorBg
-                                                : AppTheme.successBg,
-                                            radius: 24,
-                                            child: Icon(
-                                              Icons.two_wheeler,
-                                              color: owesRider
-                                                  ? AppTheme.errorText
-                                                  : AppTheme.successText,
-                                              size: 24,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Row(
-                                                  children: [
-                                                    Expanded(
-                                                      child: Text(
-                                                        riderName,
-                                                        style: const TextStyle(
-                                                          fontSize: 16,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          color: AppTheme
-                                                              .textPrimary,
-                                                        ),
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                    Container(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 8,
-                                                            vertical: 3,
-                                                          ),
-                                                      decoration: BoxDecoration(
-                                                        color: isAvailable
-                                                            ? AppTheme.successBg
+                                          Row(
+                                            children: [
+                                              CircleAvatar(
+                                                backgroundColor: isWalletBlocked
+                                                    ? AppTheme.errorBg
+                                                    : (owesRider
+                                                          ? AppTheme.errorBg
+                                                          : AppTheme.successBg),
+                                                radius: 24,
+                                                child: Icon(
+                                                  Icons.two_wheeler,
+                                                  color: isWalletBlocked
+                                                      ? AppTheme.errorText
+                                                      : (owesRider
+                                                            ? AppTheme.errorText
                                                             : AppTheme
-                                                                  .surfaceElevated,
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              8,
-                                                            ),
-                                                      ),
-                                                      child: Text(
-                                                        isAvailable
-                                                            ? 'ONLINE'
-                                                            : 'OFFLINE',
-                                                        style: TextStyle(
-                                                          color: isAvailable
-                                                              ? AppTheme
-                                                                    .successText
-                                                              : AppTheme
-                                                                    .textSecondary,
-                                                          fontSize: 9,
-                                                          fontWeight:
-                                                              FontWeight.bold,
+                                                                  .successText),
+                                                  size: 24,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Row(
+                                                      children: [
+                                                        Expanded(
+                                                          child: Text(
+                                                            riderName,
+                                                            style:
+                                                                const TextStyle(
+                                                                  fontSize: 16,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                  color: AppTheme
+                                                                      .textPrimary,
+                                                                ),
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                          ),
                                                         ),
+                                                        const SizedBox(
+                                                          width: 6,
+                                                        ),
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 8,
+                                                                vertical: 3,
+                                                              ),
+                                                          decoration: BoxDecoration(
+                                                            color:
+                                                                isWalletBlocked
+                                                                ? AppTheme
+                                                                      .errorBg
+                                                                : (isAvailable
+                                                                      ? AppTheme
+                                                                            .successBg
+                                                                      : AppTheme
+                                                                            .surfaceElevated),
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  8,
+                                                                ),
+                                                          ),
+                                                          child: Text(
+                                                            isSettlementRequired
+                                                                ? 'WALLET FULL'
+                                                                : !isActive
+                                                                ? 'DISABLED'
+                                                                : (isAvailable
+                                                                      ? 'ONLINE'
+                                                                      : 'OFFLINE'),
+                                                            style: TextStyle(
+                                                              color:
+                                                                  isWalletBlocked
+                                                                  ? AppTheme
+                                                                        .errorText
+                                                                  : (isAvailable
+                                                                        ? AppTheme
+                                                                              .successText
+                                                                        : AppTheme
+                                                                              .textSecondary),
+                                                              fontSize: 9,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      '$riderPhone \u2022 $cityName',
+                                                      style: const TextStyle(
+                                                        color: AppTheme
+                                                            .textSecondary,
+                                                        fontSize: 12,
                                                       ),
                                                     ),
+                                                    if (vehicleNo.isNotEmpty ||
+                                                        dlNo.isNotEmpty) ...[
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        'Vehicle: ${vehicleNo.isNotEmpty ? vehicleNo : "N/A"} | DL: ${dlNo.isNotEmpty ? dlNo : "N/A"}',
+                                                        style: const TextStyle(
+                                                          color: AppTheme
+                                                              .textSecondary,
+                                                          fontSize: 11,
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ],
                                                 ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  '$riderPhone \u2022 $cityName',
-                                                  style: const TextStyle(
+                                              ),
+                                            ],
+                                          ),
+                                          if (activePartner != null) ...[
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.end,
+                                              children: [
+                                                const Text(
+                                                  'Account Active',
+                                                  style: TextStyle(
                                                     color:
                                                         AppTheme.textSecondary,
-                                                    fontSize: 12,
+                                                    fontSize: 11,
                                                   ),
                                                 ),
-                                                if (vehicleNo.isNotEmpty ||
-                                                    dlNo.isNotEmpty) ...[
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    'Vehicle: ${vehicleNo.isNotEmpty ? vehicleNo : "N/A"} | DL: ${dlNo.isNotEmpty ? dlNo : "N/A"}',
-                                                    style: const TextStyle(
-                                                      color: AppTheme
-                                                          .textSecondary,
-                                                      fontSize: 11,
+                                                const SizedBox(width: 4),
+                                                Switch(
+                                                  value: isActive,
+                                                  activeThumbColor:
+                                                      AppTheme.primaryAccent,
+                                                  onChanged:
+                                                      _togglePartnerActive,
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                          if (isWalletBlocked) ...[
+                                            const SizedBox(height: 8),
+                                            Container(
+                                              width: double.infinity,
+                                              padding: const EdgeInsets.all(10),
+                                              decoration: BoxDecoration(
+                                                color: AppTheme.errorBg,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color: AppTheme.errorText
+                                                      .withValues(alpha: 0.45),
+                                                ),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  const Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons
+                                                            .warning_amber_rounded,
+                                                        color:
+                                                            AppTheme.errorText,
+                                                        size: 16,
+                                                      ),
+                                                      SizedBox(width: 6),
+                                                      Expanded(
+                                                        child: Text(
+                                                          'Wallet Full / Disabled — Collect cash physically & Enable',
+                                                          style: TextStyle(
+                                                            color: AppTheme
+                                                                .errorText,
+                                                            fontSize: 11.5,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  SizedBox(
+                                                    width: double.infinity,
+                                                    child: ElevatedButton.icon(
+                                                      style:
+                                                          ElevatedButton.styleFrom(
+                                                            backgroundColor:
+                                                                AppTheme
+                                                                    .successText,
+                                                            foregroundColor:
+                                                                Colors.white,
+                                                          ),
+                                                      onPressed:
+                                                          _collectCashAndEnable,
+                                                      icon: const Icon(
+                                                        Icons.payments_outlined,
+                                                        size: 16,
+                                                      ),
+                                                      label: const Text(
+                                                        'Collect Cash & Enable',
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
                                                 ],
-                                              ],
+                                              ),
                                             ),
-                                          ),
+                                          ],
                                         ],
                                       ),
                                     ),

@@ -131,10 +131,87 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
         available: availableVal,
       );
       await _loadPartners();
+      if (mounted && newActive != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              activeVal
+                  ? 'Rider "${partner.name}" enabled & floating wallet cleared.'
+                  : 'Rider "${partner.name}" disabled.',
+            ),
+            backgroundColor: activeVal ? AppTheme.successText : null,
+          ),
+        );
+      }
     } catch (e) {
       await _loadPartners();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update rider status: $e'),
+            backgroundColor: AppTheme.errorText,
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isMutating = false);
+    }
+  }
+
+  Future<void> _collectCashAndEnable(DeliveryPartner partner) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceColor,
+        title: const Text('Collect Cash & Enable Rider?'),
+        content: Text(
+          'Confirm you have physically collected the floating cash from ${partner.name} and want to clear their wallet and enable their account?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.successText,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.check_circle_outline, size: 16),
+            label: const Text('Confirm & Enable'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      setState(() => _isMutating = true);
+      try {
+        await _apiService.enableFloatingWallet(partner.id);
+        await _loadPartners();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Floating cash collected & "${partner.name}" enabled.',
+              ),
+              backgroundColor: AppTheme.successText,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to enable rider wallet: $e'),
+              backgroundColor: AppTheme.errorText,
+            ),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isMutating = false);
+      }
     }
   }
 
@@ -581,16 +658,22 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                       partner.verificationStatus
                                           .toUpperCase() ==
                                       'PENDING';
+                                  final isWalletBlocked =
+                                      partner.settlementRequired ||
+                                      !partner.active;
                                   final isFree =
                                       !isPending &&
-                                      partner.active &&
+                                      !isWalletBlocked &&
                                       partner.available &&
-                                      !partner.settlementRequired &&
                                       partner.activeOrderCount == 0;
                                   return GlassContainer(
                                     borderRadius: 14,
                                     padding: const EdgeInsets.all(14),
-                                    borderColor: isFree
+                                    borderColor: isWalletBlocked
+                                        ? AppTheme.errorText.withValues(
+                                            alpha: 0.65,
+                                          )
+                                        : isFree
                                         ? AppTheme.successText.withValues(
                                             alpha: 0.4,
                                           )
@@ -669,7 +752,11 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                                     vertical: 3,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: isFree
+                                                color: isPending
+                                                    ? AppTheme.warningBg
+                                                    : isWalletBlocked
+                                                    ? AppTheme.errorBg
+                                                    : isFree
                                                     ? AppTheme.successBg
                                                     : (partner.activeOrderCount >
                                                               0
@@ -683,7 +770,9 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                                 isPending
                                                     ? 'PENDING VERIFICATION'
                                                     : partner.settlementRequired
-                                                    ? 'SETTLEMENT HOLD'
+                                                    ? 'WALLET FULL'
+                                                    : !partner.active
+                                                    ? 'DISABLED'
                                                     : isFree
                                                     ? 'FREE'
                                                     : (partner.activeOrderCount >
@@ -693,6 +782,8 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                                 style: TextStyle(
                                                   color: isPending
                                                       ? AppTheme.warningText
+                                                      : isWalletBlocked
+                                                      ? AppTheme.errorText
                                                       : isFree
                                                       ? AppTheme.successText
                                                       : (partner.activeOrderCount >
@@ -737,6 +828,88 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                           ],
                                         ),
                                         const Divider(height: 16),
+                                        if (isWalletBlocked && !isPending) ...[
+                                          Container(
+                                            width: double.infinity,
+                                            margin: const EdgeInsets.only(
+                                              bottom: 8,
+                                            ),
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.errorBg,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: AppTheme.errorText
+                                                    .withValues(alpha: 0.45),
+                                              ),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const Row(
+                                                  children: [
+                                                    Icon(
+                                                      Icons
+                                                          .warning_amber_rounded,
+                                                      size: 15,
+                                                      color: AppTheme.errorText,
+                                                    ),
+                                                    SizedBox(width: 6),
+                                                    Expanded(
+                                                      child: Text(
+                                                        'Wallet Full / Disabled — Collect cash physically & Enable',
+                                                        style: TextStyle(
+                                                          color: AppTheme
+                                                              .errorText,
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 8),
+                                                SizedBox(
+                                                  width: double.infinity,
+                                                  child: ElevatedButton.icon(
+                                                    style:
+                                                        ElevatedButton.styleFrom(
+                                                          backgroundColor:
+                                                              AppTheme
+                                                                  .successText,
+                                                          foregroundColor:
+                                                              Colors.white,
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 10,
+                                                                vertical: 8,
+                                                              ),
+                                                        ),
+                                                    onPressed: () =>
+                                                        _collectCashAndEnable(
+                                                          partner,
+                                                        ),
+                                                    icon: const Icon(
+                                                      Icons.payments_outlined,
+                                                      size: 15,
+                                                    ),
+                                                    label: const Text(
+                                                      'Collect Cash & Enable',
+                                                      style: TextStyle(
+                                                        fontSize: 11.5,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
                                         if (partner.settlementRequired &&
                                             !isPending)
                                           Align(
@@ -811,12 +984,39 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                                   onChanged:
                                                       isPending ||
                                                           partner
-                                                              .settlementRequired
+                                                              .settlementRequired ||
+                                                          !partner.active
                                                       ? null
                                                       : (v) =>
                                                             _togglePartnerStatus(
                                                               partner,
                                                               newAvailable: v,
+                                                            ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Text(
+                                                  'Active',
+                                                  style: TextStyle(
+                                                    color:
+                                                        AppTheme.textSecondary,
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                                Switch(
+                                                  value: partner.active,
+                                                  activeThumbColor:
+                                                      AppTheme.primaryAccent,
+                                                  onChanged: isPending
+                                                      ? null
+                                                      : (v) =>
+                                                            _togglePartnerStatus(
+                                                              partner,
+                                                              newActive: v,
                                                             ),
                                                 ),
                                               ],
