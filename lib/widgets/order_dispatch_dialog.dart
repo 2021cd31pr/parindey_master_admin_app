@@ -46,6 +46,16 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
     super.dispose();
   }
 
+  bool _isRiderIneligible(DeliveryPartner rider) {
+    if (rider.isWalletBlocked) return true;
+    if (widget.order.isCod &&
+        rider.hasFloatingWalletData &&
+        rider.remainingCodLimitInr < widget.order.totalAmount) {
+      return true;
+    }
+    return false;
+  }
+
   Future<void> _fetchAvailableRiders() async {
     setState(() {
       _isLoadingRiders = true;
@@ -54,15 +64,15 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
     try {
       final riders = await _apiService.fetchDeliveryPartners();
       riders.sort((a, b) {
-        final aIneligible = a.isWalletBlocked ? 1 : 0;
-        final bIneligible = b.isWalletBlocked ? 1 : 0;
+        final aIneligible = _isRiderIneligible(a) ? 1 : 0;
+        final bIneligible = _isRiderIneligible(b) ? 1 : 0;
         if (aIneligible != bIneligible) return aIneligible.compareTo(bIneligible);
         final aAvail = a.available ? 0 : 1;
         final bAvail = b.available ? 0 : 1;
         if (aAvail != bAvail) return aAvail.compareTo(bAvail);
         return DeliveryPartner.compareFreeFirst(a, b);
       });
-      final eligibleRiders = riders.where((r) => !r.isWalletBlocked).toList();
+      final eligibleRiders = riders.where((r) => !_isRiderIneligible(r)).toList();
       final preferredRider =
           eligibleRiders.where((r) => r.available).firstOrNull ??
           eligibleRiders.firstOrNull;
@@ -93,10 +103,11 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
       _errorMessage = null;
     });
 
-    if (_selectedRider != null && _selectedRider!.isWalletBlocked) {
+    if (_selectedRider != null && _isRiderIneligible(_selectedRider!)) {
       setState(() {
-        _errorMessage =
-            'Selected rider is ineligible (Wallet Full - Disabled). Please choose another rider.';
+        _errorMessage = _selectedRider!.isWalletBlocked
+            ? 'Selected rider is ineligible (Wallet Full - Clear Cash First). Please choose another rider.'
+            : 'Selected rider remaining COD limit (₹${_selectedRider!.remainingCodLimitInr.toStringAsFixed(0)}) is less than order total (₹${widget.order.totalAmount.toStringAsFixed(0)}).';
       });
       return;
     }
@@ -215,7 +226,7 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                           children: [
                             Expanded(
                               child: Text(
-                                'Order #$formattedOrderNumber',
+                                'Order #$formattedOrderNumber${widget.order.isCod ? ' (COD)' : ''}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -272,12 +283,21 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                       ),
                       items: _availableRiders.map((rider) {
-                        final isIneligible = rider.isWalletBlocked;
+                        final isWalletBlocked = rider.isWalletBlocked;
+                        final isCodCapacityLow = !isWalletBlocked &&
+                            widget.order.isCod &&
+                            rider.hasFloatingWalletData &&
+                            rider.remainingCodLimitInr < widget.order.totalAmount;
+                        final isIneligible = isWalletBlocked || isCodCapacityLow;
                         final isFree = !isIneligible && rider.available && rider.activeOrderCount == 0;
-                        final badgeText = isIneligible
-                            ? 'Wallet Full - Disabled'
+                        final badgeText = isWalletBlocked
+                            ? 'Wallet Full - Clear Cash First'
+                            : isCodCapacityLow
+                            ? 'Rem COD: ₹${rider.remainingCodLimitInr.toStringAsFixed(0)} (Too Low)'
                             : !rider.available
                             ? 'OFFLINE'
+                            : widget.order.isCod && rider.hasFloatingWalletData
+                            ? '${isFree ? 'FREE' : '${rider.activeOrderCount} active'} · Rem ₹${rider.remainingCodLimitInr.toStringAsFixed(0)}'
                             : isFree
                             ? 'FREE (0)'
                             : '${rider.activeOrderCount} active';
@@ -332,7 +352,7 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                         );
                       }).toList(),
                       onChanged: (rider) {
-                        if (rider != null && !rider.isWalletBlocked) {
+                        if (rider != null && !_isRiderIneligible(rider)) {
                           setState(() {
                             _selectedRider = rider;
                             _nameController.text = rider.name;
@@ -367,6 +387,19 @@ class _OrderDispatchDialogState extends State<OrderDispatchDialog> {
                           ),
                         ],
                       ),
+                      if (widget.order.isCod) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Remaining COD limit: ₹${_selectedRider!.remainingCodLimitInr.toStringAsFixed(0)} / ₹1,000',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: _selectedRider!.remainingCodLimitInr < widget.order.totalAmount
+                                ? AppTheme.errorText
+                                : AppTheme.secondaryAccent,
+                          ),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 14),
                   ],

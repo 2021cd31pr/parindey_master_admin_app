@@ -7,6 +7,7 @@ class AdminOrder {
   final String customerPhone;
   final String deliveryAddress;
   final double totalAmount;
+  final String paymentMethod;
   final String status;
   final String createdAt;
   final String? deliveryPartnerId;
@@ -52,6 +53,7 @@ class AdminOrder {
     required this.customerPhone,
     required this.deliveryAddress,
     required this.totalAmount,
+    this.paymentMethod = '',
     required this.status,
     required this.createdAt,
     this.deliveryPartnerId,
@@ -74,6 +76,10 @@ class AdminOrder {
     this.competitorCommissionPercent = 28.0,
   });
 
+  bool get isCod =>
+      paymentMethod.toUpperCase() == 'COD' ||
+      paymentMethod.toUpperCase() == 'CASH';
+
   factory AdminOrder.fromJson(Map<String, dynamic> json) {
     return AdminOrder(
       id: json['id']?.toString() ?? json['orderId']?.toString() ?? '',
@@ -84,6 +90,7 @@ class AdminOrder {
       customerPhone: json['customerPhone']?.toString() ?? json['user']?['phone']?.toString() ?? json['customerPhone']?.toString() ?? '',
       deliveryAddress: json['deliveryAddress']?.toString() ?? json['address']?.toString() ?? '',
       totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? (json['totalPrice'] as num?)?.toDouble() ?? 0.0,
+      paymentMethod: json['paymentMethod']?.toString() ?? json['paymentMode']?.toString() ?? json['paymentType']?.toString() ?? '',
       status: json['status']?.toString().trim().toUpperCase() ?? 'PLACED',
       createdAt: json['createdAt']?.toString() ?? json['orderTime']?.toString() ?? '',
       deliveryPartnerId: json['deliveryPartnerId']?.toString() ?? json['deliveryPartner']?['id']?.toString(),

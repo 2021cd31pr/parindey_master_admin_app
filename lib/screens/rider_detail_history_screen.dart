@@ -765,6 +765,23 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                         ),
                                                       ),
                                                     ],
+                                                    if (activePartner !=
+                                                        null) ...[
+                                                      const SizedBox(height: 4),
+                                                      Text(
+                                                        'Floating Wallet: ₹${activePartner.floatingWalletInr.toStringAsFixed(0)} / ₹1,000 (Remaining: ₹${activePartner.remainingCodLimitInr.toStringAsFixed(0)})',
+                                                        style: TextStyle(
+                                                          color: isWalletBlocked
+                                                              ? AppTheme
+                                                                    .errorText
+                                                              : AppTheme
+                                                                    .secondaryAccent,
+                                                          fontSize: 11.5,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ],
                                                 ),
                                               ),
@@ -825,7 +842,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                       SizedBox(width: 6),
                                                       Expanded(
                                                         child: Text(
-                                                          'Wallet Full / Disabled — Collect cash physically & Enable',
+                                                          'Wallet Full / Disabled — Collect Cash & Enable',
                                                           style: TextStyle(
                                                             color: AppTheme
                                                                 .errorText,
@@ -936,7 +953,15 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                               ),
                                               ElevatedButton.icon(
                                                 style: ElevatedButton.styleFrom(
-                                                  backgroundColor: owesRider
+                                                  backgroundColor:
+                                                      finalAmountToPay > 0.01 ||
+                                                          isWalletBlocked ||
+                                                          (activePartner
+                                                                      ?.unsettledCollectionPaise ??
+                                                                  0) >
+                                                              0 ||
+                                                          finalAmountToCollect >
+                                                              0.01
                                                       ? AppTheme.successText
                                                       : AppTheme.primaryAccent,
                                                   foregroundColor: Colors.white,
@@ -946,8 +971,17 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                         vertical: 12,
                                                       ),
                                                 ),
-                                                onPressed: finalAmountToPay > 0.01
+                                                onPressed:
+                                                    finalAmountToPay > 0.01
                                                     ? _openRecordPayoutDialog
+                                                    : (isWalletBlocked ||
+                                                          (activePartner
+                                                                      ?.unsettledCollectionPaise ??
+                                                                  0) >
+                                                              0 ||
+                                                          finalAmountToCollect >
+                                                              0.01)
+                                                    ? _collectCashAndEnable
                                                     : null,
                                                 icon: const Icon(
                                                   Icons.payments,
@@ -956,9 +990,15 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                 label: Text(
                                                   finalAmountToPay > 0.01
                                                       ? 'Pay Rider'
-                                                      : finalAmountToCollect > 0.01
-                                                          ? 'Record Collection'
-                                                          : 'Settled',
+                                                      : (isWalletBlocked ||
+                                                            (activePartner
+                                                                        ?.unsettledCollectionPaise ??
+                                                                    0) >
+                                                                0 ||
+                                                            finalAmountToCollect >
+                                                                0.01)
+                                                      ? 'Collect Cash & Enable'
+                                                      : 'Settled',
                                                   style: const TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.bold,
@@ -973,60 +1013,92 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                             ListTile(
                                               contentPadding: EdgeInsets.zero,
                                               leading: Icon(
-                                                partner.settlementRequired
+                                                partner.settlementRequired ||
+                                                        !partner.active
                                                     ? Icons.lock_outline
                                                     : Icons
                                                           .account_balance_wallet_outlined,
+                                                color:
+                                                    partner.settlementRequired ||
+                                                        !partner.active
+                                                    ? AppTheme.errorText
+                                                    : AppTheme.secondaryAccent,
                                               ),
                                               title: Text(
-                                                partner.settlementRequired
-                                                    ? 'Settlement required · new orders paused'
-                                                    : 'Rider collections',
+                                                partner.settlementRequired ||
+                                                        !partner.active
+                                                    ? 'Wallet Full / Disabled — Collect Cash & Enable'
+                                                    : 'Rider Floating Wallet',
                                               ),
                                               subtitle: Text(
-                                                _apiService.canManageCollections
-                                                    ? '₹${(partner.unsettledCollectionPaise / 100).toStringAsFixed(2)} unsettled · UPI ${partner.upiId.isEmpty ? "unassigned" : partner.upiId}'
-                                                    : 'Approve access with your passkey to manage collections.',
+                                                'Floating Wallet: ₹${partner.floatingWalletInr.toStringAsFixed(0)} / ₹1,000 (Remaining: ₹${partner.remainingCodLimitInr.toStringAsFixed(0)})${_apiService.canManageCollections ? ' · UPI ${partner.upiId.isEmpty ? "unassigned" : partner.upiId}' : ''}',
                                               ),
                                             ),
-                                            if (!_apiService
-                                                    .canManageCollections &&
-                                                supportsCollectionPasskeys)
-                                              TextButton(
-                                                onPressed: () async {
-                                                  try {
-                                                    if (await authorizeRiderCollections(
-                                                          context,
-                                                          _apiService,
-                                                        ) &&
-                                                        mounted) {
-                                                      await _loadRiderAccounting(
-                                                        page: 0,
-                                                      );
-                                                    }
-                                                  } catch (_) {
-                                                    if (mounted) {
-                                                      ScaffoldMessenger.of(
-                                                        this.context,
-                                                      ).showSnackBar(
-                                                        const SnackBar(
-                                                          content: Text(
-                                                            'Could not authorize rider collections. Try again.',
-                                                          ),
+                                            Wrap(
+                                              spacing: 12,
+                                              runSpacing: 8,
+                                              children: [
+                                                if (partner
+                                                        .settlementRequired ||
+                                                    !partner.active ||
+                                                    partner.unsettledCollectionPaise >
+                                                        0 ||
+                                                    finalAmountToCollect > 0.01)
+                                                  ElevatedButton.icon(
+                                                    style:
+                                                        ElevatedButton.styleFrom(
+                                                          backgroundColor:
+                                                              AppTheme
+                                                                  .successText,
+                                                          foregroundColor:
+                                                              Colors.white,
                                                         ),
-                                                      );
-                                                    }
-                                                  }
-                                                },
-                                                child: const Text(
-                                                  'Approve access with passkey',
-                                                ),
-                                              ),
-                                            if (_apiService
-                                                .canManageCollections)
-                                              Wrap(
-                                                spacing: 12,
-                                                children: [
+                                                    onPressed: _isMutating
+                                                        ? null
+                                                        : _collectCashAndEnable,
+                                                    icon: const Icon(
+                                                      Icons.payments_outlined,
+                                                      size: 16,
+                                                    ),
+                                                    label: const Text(
+                                                      'Collect Cash & Enable',
+                                                    ),
+                                                  ),
+                                                if (!_apiService
+                                                        .canManageCollections &&
+                                                    supportsCollectionPasskeys)
+                                                  TextButton(
+                                                    onPressed: () async {
+                                                      try {
+                                                        if (await authorizeRiderCollections(
+                                                              context,
+                                                              _apiService,
+                                                            ) &&
+                                                            mounted) {
+                                                          await _loadRiderAccounting(
+                                                            page: 0,
+                                                          );
+                                                        }
+                                                      } catch (_) {
+                                                        if (mounted) {
+                                                          ScaffoldMessenger.of(
+                                                            this.context,
+                                                          ).showSnackBar(
+                                                            const SnackBar(
+                                                              content: Text(
+                                                                'Could not authorize rider collections. Try again.',
+                                                              ),
+                                                            ),
+                                                          );
+                                                        }
+                                                      }
+                                                    },
+                                                    child: const Text(
+                                                      'Unlock UPI & COD History',
+                                                    ),
+                                                  ),
+                                                if (_apiService
+                                                    .canManageCollections) ...[
                                                   OutlinedButton(
                                                     onPressed: _isMutating
                                                         ? null
@@ -1045,22 +1117,9 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                       'COD history',
                                                     ),
                                                   ),
-                                                  FilledButton(
-                                                    onPressed:
-                                                        _isMutating ||
-                                                            partner.unsettledCollectionPaise ==
-                                                                0
-                                                        ? null
-                                                        : () =>
-                                                              _updateCollection(
-                                                                settle: true,
-                                                              ),
-                                                    child: const Text(
-                                                      'Confirm settlement',
-                                                    ),
-                                                  ),
                                                 ],
-                                              ),
+                                              ],
+                                            ),
                                           ],
                                           const SizedBox(height: 12),
 

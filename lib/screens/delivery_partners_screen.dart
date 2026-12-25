@@ -825,6 +825,13 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                                 partner.vehicleNumber,
                                                 AppTheme.textSecondary,
                                               ),
+                                            _tagChip(
+                                              Icons.account_balance_wallet,
+                                              '₹${partner.floatingWalletInr.toStringAsFixed(0)} / ₹1,000 (Rem: ₹${partner.remainingCodLimitInr.toStringAsFixed(0)})',
+                                              isWalletBlocked
+                                                  ? AppTheme.errorText
+                                                  : AppTheme.secondaryAccent,
+                                            ),
                                           ],
                                         ),
                                         const Divider(height: 16),
@@ -859,7 +866,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                                     SizedBox(width: 6),
                                                     Expanded(
                                                       child: Text(
-                                                        'Wallet Full / Disabled — Collect cash physically & Enable',
+                                                        'Wallet Full / Disabled — Collect Cash & Enable',
                                                         style: TextStyle(
                                                           color: AppTheme
                                                               .errorText,
