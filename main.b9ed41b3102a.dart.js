@@ -34047,7 +34047,7 @@ if(e==null)e=0
 d=A.X(a.h(0,"lifetimePendingAmountToGive"))
 if(d==null)d=c
 return A.b04(p,s,o,q,f,e,d==null?0:d,m,i,n,h,l,r,k,g,j,b)},
-b02(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,a0,a1,a2,a3,a4,a5,a6,a7){return new A.lZ(k,q,a1,g,a5,j,c,e,a3,i,b,a6,h,r,s,n,o,p)},
+b02(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,a0,a1,a2,a3,a4,a5,a6,a7){return new A.lZ(k,q,a1,g,a5,j,c,e,a3,i,a6,h,r,s,n,o,p)},
 b03(a8){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0,a1,a2,a3,a4,a5=null,a6="deliveredEarnedPayout",a7=A.X(a8.h(0,"lifetimeEarnedPayout"))
 if(a7==null)a7=a5
 if(a7==null){a7=A.X(a8.h(0,a6))
@@ -34143,7 +34143,7 @@ _.Q=e
 _.at=f
 _.ax=g
 _.ch=h},
-lZ:function lZ(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r){var _=this
+lZ:function lZ(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q){var _=this
 _.a=a
 _.b=b
 _.c=c
@@ -34154,14 +34154,13 @@ _.Q=g
 _.as=h
 _.at=i
 _.ax=j
-_.ay=k
-_.CW=l
-_.cy=m
-_.db=n
-_.dx=o
-_.dy=p
-_.fr=q
-_.fx=r},
+_.CW=k
+_.cy=l
+_.db=m
+_.dx=n
+_.dy=o
+_.fr=p
+_.fx=q},
 tZ:function tZ(a,b){this.a=a
 this.b=b},
 acw:function acw(){},
@@ -126065,139 +126064,144 @@ n=A.j(p)
 m=A.j(q)
 return""+A.bq(s)+"/"+A.be(s)+" "+o+":"+n+" "+m}catch(l){o=a.length>10?B.q.ai(a,0,10):a
 return o}},
-M(b8){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9=this,b0=null,b1="Delivery History (",b2="Payment History (",b3=a9.a,b4=b3.e,b5=a9.f,b6=b5==null,b7=b6?b0:b5.b
-if(b7==null){b7=b4==null?b0:b4.b
-s=b7}else s=b7
+M(c1){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,b0,b1,b2=this,b3=null,b4="Delivery History (",b5="Payment History (",b6=b2.a,b7=b6.e,b8=b2.f,b9=b8==null,c0=b9?b3:b8.b
+if(c0==null){c0=b7==null?b3:b7.b
+s=c0}else s=c0
 if(s==null)s="Rider KPIs & Hisab"
-r=b6?b0:b5.c
-if(r==null)r=b3.d
-b7=b6?b0:b5.e
-if(b7==null){b7=b4==null?b0:b4.f
-q=b7}else q=b7
+r=b9?b3:b8.c
+if(r==null)r=b6.d
+c0=b9?b3:b8.e
+if(c0==null){c0=b7==null?b3:b7.f
+q=c0}else q=c0
 if(q==null)q=""
-b7=b6?b0:b5.f
-if(b7==null){b7=b4==null?b0:b4.r
-p=b7}else p=b7
+c0=b9?b3:b8.f
+if(c0==null){c0=b7==null?b3:b7.r
+p=c0}else p=c0
 if(p==null)p=""
-b7=b6?b0:b5.d
-if(b7==null){b7=b4==null?b0:b4.e
-o=b7}else o=b7
+c0=b9?b3:b8.d
+if(c0==null){c0=b7==null?b3:b7.e
+o=c0}else o=c0
 if(o==null)o=""
-b7=b6?b0:b5.y
-if(b7==null){b7=b4==null?b0:b4.ay
-n=b7}else n=b7
+c0=b9?b3:b8.y
+if(c0==null){c0=b7==null?b3:b7.ay
+n=c0}else n=c0
 if(n==null)n=5
-b7=b6?b0:b5.x
-if(b7==null)b7=b4==null?b0:b4.ax
-m=b7!==!1
-l=b6?b0:b5.as
-if(l==null){b3=b3.c
-b5=b4==null
-b6=b5?b0:b4.d
-if(b6==null)b6=""
-b7=b5?b0:b4.as
-k=b5?b0:b4.CW
+c0=b9?b3:b8.x
+if(c0==null)c0=b7==null?b3:b7.ax
+m=c0!==!1
+l=b9?b3:b8.as
+if(l==null){b6=b6.c
+b8=b7==null
+b9=b8?b3:b7.d
+if(b9==null)b9=""
+c0=b8?b3:b7.as
+k=b8?b3:b7.CW
 if(k==null)k=0
-j=b5?b0:b4.CW
+j=b8?b3:b7.CW
 if(j==null)j=0
-b5=b5?b0:b4.cx
-if(b5==null)b5=0
-l=A.b02(b7!==!1,0,b5,m,0,b6,o,0,0,j,b3,b0,b0,0,0,0,s,0,0,0,r,n,0,0,k,0,q)}i=l.fx
-h=i>0.01
-b3=A.bD(b8,B.f8,t.w).w
-b5=A.E(s.toUpperCase()+" - KPIs & PAYOUT",b0,b0,b0,b0,B.QO,b0,b0,b0)
-b6=t.p
-b5=A.nQ(A.b([A.d8(b0,b0,B.da,b0,b0,new A.aSM(a9),b0,b0,"Refresh Rider Data")],b6),b0,B.aJ,b0,b0,B.au,b0,b0,b0,b5)
-b7=a9.Q
-k=a9.z
-if(a9.y&&a9.f==null)b3=B.Y_
-else{j=A.b([],b6)
-if(a9.at!=null)j.push(A.ce(B.aa.bN(0.45),12,A.a3(A.b([B.a16,B.aU,A.aj(A.E("Could not sync full rider ledger: "+A.j(a9.at),b0,b0,b0,b0,B.v0,b0,b0,b0),1),A.iJ(B.QV,new A.aSN(a9),b0)],b6),B.C,B.w,B.v,0,b0),B.cI,B.qD,b0,B.aw))
-g=h?B.cI:B.bC
-g=A.uh(g,A.iC(B.eU,h?B.aa:B.S,b0,24),24)
-f=A.aj(A.E(s,b0,B.a2,b0,b0,B.cN,b0,b0,b0),1)
-e=m?B.bC:B.al
-d=A.ab(8)
-c=m?"ONLINE":"OFFLINE"
-f=A.b([A.a3(A.b([f,B.dc,A.aH(b0,A.E(c,b0,b0,b0,b0,A.bH(b0,b0,m?B.S:B.ap,b0,b0,b0,b0,b0,b0,b0,b0,9,b0,b0,B.Z,b0,b0,!0,b0,b0,b0,b0,b0,b0,b0,b0),b0,b0,b0),B.M,b0,b0,new A.aN(e,b0,b0,d,b0,b0,B.a_),b0,b0,b0,B.jJ,b0,b0,b0)],b6),B.C,B.w,B.v,0,b0),B.e8,A.E(r+" \u2022 "+o,b0,b0,b0,b0,B.bF,b0,b0,b0)],b6)
-e=q.length===0
-if(!e||p.length!==0){e=!e?q:"N/A"
-d=p.length!==0?p:"N/A"
-B.n.T(f,A.b([B.dI,A.E("Vehicle: "+e+" | DL: "+d,b0,b0,b0,b0,B.aQ,b0,b0,b0)],b6))}g=A.ce(b0,16,A.a3(A.b([g,B.f0,A.aj(A.ae(f,B.U,b0,B.w,B.v),1)],b6),B.C,B.w,B.v,0,b0),b0,b0,b0,B.c7)
-f=h?B.Xb:B.WF
-e=h?B.aa.bN(0.45):B.S.bN(0.45)
-d=h?"BALANCE TO PAY RIDER":"PAYOUT BALANCE SETTLED"
-d=A.E(d,b0,b0,b0,b0,A.bH(b0,b0,h?B.aa:B.S,b0,b0,b0,b0,b0,b0,b0,b0,11,b0,b0,B.Z,b0,b0,!0,b0,0.6,b0,b0,b0,b0,b0,b0),b0,b0,b0)
-c=B.h.D(i,2)
-d=A.ae(A.b([d,B.e8,A.E("\u20b9"+c,b0,b0,b0,b0,A.bH(b0,b0,h?B.aa:B.S,b0,b0,b0,b0,b0,b0,b0,b0,28,b0,b0,B.Z,b0,b0,!0,b0,b0,b0,b0,b0,b0,b0,b0),b0,b0,b0)],b6),B.U,b0,B.w,B.v)
-c=A.fi(b0,b0,h?B.S:B.a6,b0,b0,b0,b0,b0,b0,B.N,b0,b0,B.ZH,b0,b0,b0,b0,b0,b0,b0)
-d=A.b([A.a3(A.b([d,A.f4(B.a28,A.E(h?"Pay Rider":"Record Payout",b0,b0,b0,b0,B.d4,b0,b0,b0),a9.gayU(),c)],b6),B.C,B.aT,B.v,0,b0)],b6)
-b=a9.r
-if(b!=null){c=b.z
-a=A.iC(c?B.a0m:B.a0C,b0,b0,b0)
-a0=A.E(c?"Settlement required \xb7 new orders paused":"Rider collections",b0,b0,b0,b0,b0,b0,b0,b0)
+b8=b8?b3:b7.cx
+if(b8==null)b8=0
+l=A.b02(c0!==!1,0,b8,m,0,b9,o,0,0,j,b6,b3,b3,0,0,0,s,0,0,0,r,n,0,0,k,0,q)}b6=b2.r
+i=b6!=null?b6.y/100:l.cy
+h=l.db
+g=l.fx>0.01
+b6=A.bD(c1,B.f8,t.w).w
+b8=A.E(s.toUpperCase()+" - KPIs & PAYOUT",b3,b3,b3,b3,B.QO,b3,b3,b3)
+b9=t.p
+b8=A.nQ(A.b([A.d8(b3,b3,B.da,b3,b3,new A.aSM(b2),b3,b3,"Refresh Rider Data")],b9),b3,B.aJ,b3,b3,B.au,b3,b3,b3,b8)
+c0=b2.Q
+k=b2.z
+if(b2.y&&b2.f==null)b6=B.Y_
+else{j=A.b([],b9)
+if(b2.at!=null)j.push(A.ce(B.aa.bN(0.45),12,A.a3(A.b([B.a16,B.aU,A.aj(A.E("Could not sync full rider ledger: "+A.j(b2.at),b3,b3,b3,b3,B.v0,b3,b3,b3),1),A.iJ(B.QV,new A.aSN(b2),b3)],b9),B.C,B.w,B.v,0,b3),B.cI,B.qD,b3,B.aw))
+f=g?B.cI:B.bC
+f=A.uh(f,A.iC(B.eU,g?B.aa:B.S,b3,24),24)
+e=A.aj(A.E(s,b3,B.a2,b3,b3,B.cN,b3,b3,b3),1)
+d=m?B.bC:B.al
+c=A.ab(8)
+b=m?"ONLINE":"OFFLINE"
+e=A.b([A.a3(A.b([e,B.dc,A.aH(b3,A.E(b,b3,b3,b3,b3,A.bH(b3,b3,m?B.S:B.ap,b3,b3,b3,b3,b3,b3,b3,b3,9,b3,b3,B.Z,b3,b3,!0,b3,b3,b3,b3,b3,b3,b3,b3),b3,b3,b3),B.M,b3,b3,new A.aN(d,b3,b3,c,b3,b3,B.a_),b3,b3,b3,B.jJ,b3,b3,b3)],b9),B.C,B.w,B.v,0,b3),B.e8,A.E(r+" \u2022 "+o,b3,b3,b3,b3,B.bF,b3,b3,b3)],b9)
+d=q.length===0
+if(!d||p.length!==0){d=!d?q:"N/A"
+c=p.length!==0?p:"N/A"
+B.n.T(e,A.b([B.dI,A.E("Vehicle: "+d+" | DL: "+c,b3,b3,b3,b3,B.aQ,b3,b3,b3)],b9))}f=A.ce(b3,16,A.a3(A.b([f,B.f0,A.aj(A.ae(e,B.U,b3,B.w,B.v),1)],b9),B.C,B.w,B.v,0,b3),b3,b3,b3,B.c7)
+e=g?B.Xb:B.WF
+d=g?B.aa.bN(0.45):B.S.bN(0.45)
+c=h>=0.01
+b=c?"NET PAYABLE TO RIDER":"NET TO COLLECT FROM RIDER"
+b=A.E(b,b3,b3,b3,b3,A.bH(b3,b3,c?B.aa:B.ar,b3,b3,b3,b3,b3,b3,b3,b3,11,b3,b3,B.Z,b3,b3,!0,b3,0.6,b3,b3,b3,b3,b3,b3),b3,b3,b3)
+a=Math.abs(h)
+a0=B.h.D(a,2)
+b=A.ae(A.b([b,B.e8,A.E("\u20b9"+a0,b3,b3,b3,b3,A.bH(b3,b3,c?B.aa:B.ar,b3,b3,b3,b3,b3,b3,b3,b3,28,b3,b3,B.Z,b3,b3,!0,b3,b3,b3,b3,b3,b3,b3,b3),b3,b3,b3)],b9),B.U,b3,B.w,B.v)
+a0=A.fi(b3,b3,g?B.S:B.a6,b3,b3,b3,b3,b3,b3,B.N,b3,b3,B.ZH,b3,b3,b3,b3,b3,b3,b3)
+b=A.b([A.a3(A.b([b,A.f4(B.a28,A.E(c?"Pay Rider":"Record Payout",b3,b3,b3,b3,B.d4,b3,b3,b3),b2.gayU(),a0)],b9),B.C,B.aT,B.v,0,b3)],b9)
+a1=b2.r
+if(a1!=null){c=a1.z
+a0=A.iC(c?B.a0m:B.a0C,b3,b3,b3)
+a2=A.E(c?"Settlement required \xb7 new orders paused":"Rider collections",b3,b3,b3,b3,b3,b3,b3,b3)
 c=v.G
-if(c.window.sessionStorage.getItem(u.E)!=null){a1=B.h.D(b.y/100,2)
-a2=b.x
-if(a2.length===0)a2="unassigned"
-a2="\u20b9"+a1+" unsettled \xb7 UPI "+a2
-a1=a2}else a1="Approve access with your passkey to manage collections."
-a0=A.b([B.aP,A.WI(!1,B.b_,b0,b0,!0,b0,b0,b0,!0,b0,a,b0,b0,b0,b0,b0,!1,b0,b0,b0,b0,b0,A.E(a1,b0,b0,b0,b0,b0,b0,b0,b0),b0,a0,b0,b0)],b6)
-a=c.window.sessionStorage.getItem(u.E)
-if(a==null)a0.push(A.iJ(B.b7L,new A.aSO(a9,b8),b0))
-if(c.window.sessionStorage.getItem(u.E)!=null){c=a9.Q
-a=A.kZ(B.b7O,c?b0:new A.aSP(a9),b0)
-a1=A.kZ(B.b8_,a9.gaDe(),b0)
-a0.push(A.t8(B.eI,A.b([a,a1,A.aZO(B.b7T,c||b.y===0?b0:new A.aSQ(a9))],b6),B.oY,0,12))}B.n.T(d,a0)}d.push(B.aP)
-d.push(B.YI)
-d.push(B.cd)
+if(c.window.sessionStorage.getItem(u.E)!=null){a3=B.h.D(a1.y/100,2)
+a4=a1.x
+if(a4.length===0)a4="unassigned"
+a4="\u20b9"+a3+" unsettled \xb7 UPI "+a4
+a3=a4}else a3="Approve access with your passkey to manage collections."
+a2=A.b([B.aP,A.WI(!1,B.b_,b3,b3,!0,b3,b3,b3,!0,b3,a0,b3,b3,b3,b3,b3,!1,b3,b3,b3,b3,b3,A.E(a3,b3,b3,b3,b3,b3,b3,b3,b3),b3,a2,b3,b3)],b9)
+a0=c.window.sessionStorage.getItem(u.E)
+if(a0==null)a2.push(A.iJ(B.b7L,new A.aSO(b2,c1),b3))
+if(c.window.sessionStorage.getItem(u.E)!=null){c=b2.Q
+a0=A.kZ(B.b7O,c?b3:new A.aSP(b2),b3)
+a3=A.kZ(B.b8_,b2.gaDe(),b3)
+a2.push(A.t8(B.eI,A.b([a0,a3,A.aZO(B.b7T,c||a1.y===0?b3:new A.aSQ(b2))],b9),B.oY,0,12))}B.n.T(b,a2)}b.push(B.aP)
+b.push(B.YI)
+b.push(B.cd)
 c=l.dy
-a=l.fr
-d.push(A.a3(A.b([A.aj(a9.amA("Lifetime Earned","\u20b9"+B.h.D(c,2)),1),A.aj(a9.Ms("Already Paid","\u20b9"+B.h.D(a,2),B.S),1),A.aj(a9.Ms("In-Transit Est.","\u20b9"+B.h.D(l.ay,2),B.ar),1)],b6),B.C,B.w,B.v,0,b0))
-a0=l.cy
-if(a0>0){a1=A.ab(10)
-a2=A.dt(B.ar.bN(0.35),1)
-B.n.T(d,A.b([B.cd,A.aH(b0,A.a3(A.b([A.E("COD Cash With Rider: \u20b9"+B.h.D(a0,0),b0,b0,b0,b0,B.b2J,b0,b0,b0),A.E("Net After COD: \u20b9"+B.h.D(l.db,0),b0,b0,b0,b0,B.oG,b0,b0,b0)],b6),B.C,B.aT,B.v,0,b0),B.M,b0,b0,new A.aN(B.dO,b0,a2,a1,b0,b0,B.a_),b0,b0,b0,B.hX,b0,b0,b0)],b6))}g=A.ae(A.b([g,B.aP,A.ce(e,16,A.ae(d,B.U,b0,B.w,B.v),f,b0,b0,B.dA),B.aP,A.ce(b0,14,A.ae(A.b([A.a3(A.b([B.a1h,B.dc,B.b8D,B.hm,A.b4w(B.al,B.b80,B.aIG,new A.aSR(a9),B.v2,B.bE,a9.cx,t.T)],b6),B.C,B.w,B.v,0,b0),B.ck,A.dS(A.a3(A.b([a9.zA("ALL","All Time"),a9.zA("TODAY","Today"),a9.zA("WEEK","7 Days"),a9.zA("MONTH","This Month"),a9.zA("CUSTOM","Custom")],b6),B.C,B.w,B.v,0,b0),b0,B.a3,b0,b0,B.b0)],b6),B.U,b0,B.w,B.v),b0,b0,b0,B.aw)],b6),B.ch,b0,B.w,B.v)
-f=l.y
-e=""+f
-d=l.z
-a0=""+d
-a1=l.Q
-a2=l.as
-a2=A.mq(a9.ax,"Total Orders",e,A.b([new A.cj("Delivered",d,a0,B.S),new A.cj("Active In-Transit",a1,""+a1,B.ar),new A.cj("Cancelled",a2,""+a2,B.aa)],t.NN),"Delivered vs Active vs Cancelled","Order Execution Graph")
-a1=a9.ax
-a3=B.h.D(c,0)
-a4=B.h.D(a,0)
-a5=B.h.D(i,0)
-a6=h?B.aa:B.ao
-a7=l.ax
-a8=l.CW
-a8=A.eq(580,a2,1,A.j0(a1,""+l.dx+" Payouts",148,A.b([new A.bt("Earned (All)",c,"\u20b9"+a3,B.a6,b0),new A.bt("Paid (All)",a,"\u20b9"+a4,B.S,b0),new A.bt("To Pay",i,"\u20b9"+a5,a6,b0),new A.bt("Period Earned",a7,"\u20b9"+B.h.D(a7,0),B.cH,b0),new A.bt("Period Paid",a8,"\u20b9"+B.h.D(a8,0),B.dm,b0)],t.Oc),"Lifetime vs Selected Period (\u20b9)","Earnings & Payout Comparison"),1)
-a7=a9.ax
-a1=f>0
-a2=a1?d/f*100:0
-f=a1?B.h.D(d/f*100,0)+"% ("+a0+"/"+e+")":"0%"
-e=l.at
-a0=e>0?e*1.2:10
-a1=B.h.D(e,1)
-a3=B.h.D(n,1)
-a4=a9.f
-a4=a4==null?b0:a4.z
-if(a4==null)a4=b4==null?b0:b4.CW
-d=a4==null?d:a4
-a4=c>0
-a5=a4?a/c*100:100
-c=a4?B.h.D(B.h.ap(a/c*100,0,100),0)+"%":"100%"
-j.push(A.eq(920,g,5,A.ae(A.b([a8,B.aP,new A.S7("Rider Delivery Performance & Distance Telemetry","Completion efficiency, total distance covered, and rating",A.b([new A.lT("Order Completion Rate",a2,100,f,B.S,b0),new A.lT("Total Distance Covered",e,a0,a1+" km",B.ao,b0),new A.lT("Rider Rating Score",n,5,a3+" / 5.0 \u2605",B.ar,""+d+" total deliv"),new A.lT("Lifetime Payout Settled %",a5,100,c,B.a6,b0)],t.gt),a7,b0)],b6),B.ch,b0,B.w,B.v),7))
+a0=l.fr
+b.push(A.a3(A.b([A.aj(b2.amA("Total Earned (All Time)","\u20b9"+B.h.D(c,2)),1),A.aj(b2.Ms("Already Paid","\u20b9"+B.h.D(a0,2),B.S),1),A.aj(b2.Ms("Collect From Rider","\u20b9"+B.h.D(i,2),B.ar),1)],b9),B.C,B.w,B.v,0,b3))
+if(l.cy>0){a2=A.ab(10)
+a3=A.dt(B.ar.bN(0.35),1)
+a4=A.E("COD/Floating Wallet To Collect: \u20b9"+B.h.D(i,2),b3,b3,b3,b3,B.b2J,b3,b3,b3)
+B.n.T(b,A.b([B.cd,A.aH(b3,A.a3(A.b([a4,A.E(h>=0?"Net Pay Rider: \u20b9"+B.h.D(h,2):"Net Collect From Rider: \u20b9"+B.h.D(a,2),b3,b3,b3,b3,B.oG,b3,b3,b3)],b9),B.C,B.aT,B.v,0,b3),B.M,b3,b3,new A.aN(B.dO,b3,a3,a2,b3,b3,B.a_),b3,b3,b3,B.hX,b3,b3,b3)],b9))}f=A.ae(A.b([f,B.aP,A.ce(d,16,A.ae(b,B.U,b3,B.w,B.v),e,b3,b3,B.dA),B.aP,A.ce(b3,14,A.ae(A.b([A.a3(A.b([B.a1h,B.dc,B.b8D,B.hm,A.b4w(B.al,B.b80,B.aIG,new A.aSR(b2),B.v2,B.bE,b2.cx,t.T)],b9),B.C,B.w,B.v,0,b3),B.ck,A.dS(A.a3(A.b([b2.zA("ALL","All Time"),b2.zA("TODAY","Today"),b2.zA("WEEK","7 Days"),b2.zA("MONTH","This Month"),b2.zA("CUSTOM","Custom")],b9),B.C,B.w,B.v,0,b3),b3,B.a3,b3,b3,B.b0)],b9),B.U,b3,B.w,B.v),b3,b3,b3,B.aw)],b9),B.ch,b3,B.w,B.v)
+e=l.y
+d=""+e
+b=l.z
+a2=""+b
+a3=l.Q
+a4=l.as
+a4=A.mq(b2.ax,"Total Orders",d,A.b([new A.cj("Delivered",b,a2,B.S),new A.cj("Active In-Transit",a3,""+a3,B.ar),new A.cj("Cancelled",a4,""+a4,B.aa)],t.NN),"Delivered vs Active vs Cancelled","Order Execution Graph")
+a3=b2.ax
+a5=B.h.D(c,0)
+a6=B.h.D(a0,0)
+a7=h<0?"-":""
+a8=B.h.D(a,0)
+a9=g?B.aa:B.ao
+b0=l.ax
+b1=l.CW
+b1=A.eq(580,a4,1,A.j0(a3,""+l.dx+" Payouts",148,A.b([new A.bt("Earned (All)",c,"\u20b9"+a5,B.a6,b3),new A.bt("Paid (All)",a0,"\u20b9"+a6,B.S,b3),new A.bt("Net Payable",a,a7+"\u20b9"+a8,a9,b3),new A.bt("Period Earned",b0,"\u20b9"+B.h.D(b0,0),B.cH,b3),new A.bt("Period Paid",b1,"\u20b9"+B.h.D(b1,0),B.dm,b3)],t.Oc),"Lifetime vs Selected Period (\u20b9)","Earnings & Payout Comparison"),1)
+b0=b2.ax
+a=e>0
+a3=a?b/e*100:0
+e=a?B.h.D(b/e*100,0)+"% ("+a2+"/"+d+")":"0%"
+d=l.at
+a=d>0?d*1.2:10
+a2=B.h.D(d,1)
+a4=B.h.D(n,1)
+a5=b2.f
+a5=a5==null?b3:a5.z
+if(a5==null)a5=b7==null?b3:b7.CW
+b=a5==null?b:a5
+a5=c>0
+a6=a5?a0/c*100:100
+c=a5?B.h.D(B.h.ap(a0/c*100,0,100),0)+"%":"100%"
+j.push(A.eq(920,f,5,A.ae(A.b([b1,B.aP,new A.S7("Rider Delivery Performance & Distance Telemetry","Completion efficiency, total distance covered, and rating",A.b([new A.lT("Order Completion Rate",a3,100,e,B.S,b3),new A.lT("Total Distance Covered",d,a,a2+" km",B.ao,b3),new A.lT("Rider Rating Score",n,5,a4+" / 5.0 \u2605",B.ar,""+b+" total deliv"),new A.lT("Lifetime Payout Settled %",a6,100,c,B.a6,b3)],t.gt),b0,b3)],b9),B.ch,b3,B.w,B.v),7))
 j.push(B.oy)
-g=a9.w.length
-if(b3.a.a>=960){b3=a9.Yy(a9.Yo(),"Orders delivered & earned payouts",b1+g+")")
-g=a9.x.length
-j.push(A.eq(960,b3,6,a9.Yy(a9.Yx(),"Recorded admin-to-rider settlements",b2+g+")"),4))}else{b3=a9.e
-b3===$&&A.a()
-g=A.b87(b3,A.b([A.b86(b1+g+")"),A.b86(b2+a9.x.length+")")],b6))
-b3=a9.e
-j.push(A.ce(b0,16,A.ae(A.b([g,A.cC(A.b89(A.b([A.dS(a9.Yo(),b0,B.a3,B.aw,b0,B.at),A.dS(a9.Yx(),b0,B.a3,B.aw,b0,B.at)],b6),b3),440,b0)],b6),B.C,b0,B.w,B.v),b0,b0,b0,B.b_))}b3=A.ne(B.aJ,A.dS(new A.ik(A.ae(j,B.U,b0,B.w,B.v),b0),b0,B.a3,b0,B.dh,B.at),B.ao,new A.aSS(a9))}return A.ng(b5,B.dl,new A.w_(b7,"Updating payout & refreshing KPIs...",A.ae(A.b([new A.iO(k,"Refreshing rider KPIs & ledger...",b0),A.aj(b3,1)],b6),B.C,b0,B.w,B.v),b0),b0)},
+f=b2.w.length
+if(b6.a.a>=960){b6=b2.Yy(b2.Yo(),"Orders delivered & earned payouts",b4+f+")")
+f=b2.x.length
+j.push(A.eq(960,b6,6,b2.Yy(b2.Yx(),"Recorded admin-to-rider settlements",b5+f+")"),4))}else{b6=b2.e
+b6===$&&A.a()
+f=A.b87(b6,A.b([A.b86(b4+f+")"),A.b86(b5+b2.x.length+")")],b9))
+b6=b2.e
+j.push(A.ce(b3,16,A.ae(A.b([f,A.cC(A.b89(A.b([A.dS(b2.Yo(),b3,B.a3,B.aw,b3,B.at),A.dS(b2.Yx(),b3,B.a3,B.aw,b3,B.at)],b9),b6),440,b3)],b9),B.C,b3,B.w,B.v),b3,b3,b3,B.b_))}b6=A.ne(B.aJ,A.dS(new A.ik(A.ae(j,B.U,b3,B.w,B.v),b3),b3,B.a3,b3,B.dh,B.at),B.ao,new A.aSS(b2))}return A.ng(b8,B.dl,new A.w_(c0,"Updating payout & refreshing KPIs...",A.ae(A.b([new A.iO(k,"Refreshing rider KPIs & ledger...",b3),A.aj(b6,1)],b9),B.C,b3,B.w,B.v),b3),b3)},
 Yy(a,b,c){var s=null
 return A.ce(s,16,A.ae(A.b([A.E(c,s,s,s,s,B.ed,s,s,s),B.dI,A.E(b,s,s,s,s,B.aQ,s,s,s),B.YH,a],t.p),B.U,s,B.w,B.v),s,s,s,B.dA)},
 Ms(a,b,c){var s=null,r=A.E(a,s,s,s,s,B.cv,s,s,s)
