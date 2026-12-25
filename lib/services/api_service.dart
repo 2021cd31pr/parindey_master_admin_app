@@ -667,7 +667,7 @@ class ApiService {
       return DeliveryPartner.fromJson(json.decode(response.body));
     } else {
       throw Exception(
-        'Failed to update delivery partner [HTTP ${response.statusCode}]',
+        _extractApiErrorMessage(response, 'Failed to update delivery partner'),
       );
     }
   }
@@ -807,11 +807,10 @@ class ApiService {
   }
 
   Future<DeliveryPartner?> fetchCollectionPartner(String partnerId) async {
-    final suffix = canManageCollections ? '/collection-settlement' : '';
     final response = await _executeWithTimeout(
       () => _client.get(
-        Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$partnerId$suffix'),
-        headers: _collectionHeaders,
+        Uri.parse('$baseUrl/api/v1/admin/delivery-partners/$partnerId'),
+        headers: _headers,
       ),
     );
     if (response.statusCode != 200) return null;
