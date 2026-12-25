@@ -435,12 +435,13 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
           activeOrders: initP?.activeOrderCount ?? 0,
         );
 
-    final double balanceToPay = summary.lifetimePendingAmountToGive;
     final double walletToCollect = _collectionPartner != null
         ? _collectionPartner!.unsettledCollectionPaise / 100.0
         : summary.codCashCollectedByRider;
     final double netPayable = summary.netPayableAfterCod;
-    final bool owesRider = balanceToPay > 0.01;
+    final double finalAmountToCollect = netPayable < 0 ? -netPayable : 0.0;
+    final double finalAmountToPay = netPayable > 0 ? netPayable : 0.0;
+    final bool owesRider = finalAmountToPay > 0.01;
     final isWide = MediaQuery.sizeOf(context).width >= 960;
 
     return Scaffold(
@@ -662,14 +663,17 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                     CrossAxisAlignment.start,
                                                 children: [
                                                   Text(
-                                                    netPayable >= 0.01
+                                                    finalAmountToCollect > 0.01
+                                                        ? 'NET TO COLLECT FROM RIDER'
+                                                        : finalAmountToPay > 0.01
                                                         ? 'NET PAYABLE TO RIDER'
-                                                        : 'NET TO COLLECT FROM RIDER',
+                                                        : 'SETTLED',
                                                     style: TextStyle(
-                                                      color: netPayable >= 0.01
-                                                          ? AppTheme.errorText
-                                                          : AppTheme
-                                                                .warningText,
+                                                      color: finalAmountToCollect > 0.01
+                                                          ? AppTheme.warningText
+                                                          : finalAmountToPay > 0.01
+                                                              ? AppTheme.errorText
+                                                              : AppTheme.successText,
                                                       fontSize: 11,
                                                       fontWeight:
                                                           FontWeight.bold,
@@ -678,12 +682,13 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                   ),
                                                   const SizedBox(height: 4),
                                                   Text(
-                                                    '\u20B9${netPayable.abs().toStringAsFixed(2)}',
+                                                    '\u20B9${(finalAmountToCollect > 0.01 ? finalAmountToCollect : finalAmountToPay).toStringAsFixed(2)}',
                                                     style: TextStyle(
-                                                      color: netPayable >= 0.01
-                                                          ? AppTheme.errorText
-                                                          : AppTheme
-                                                                .warningText,
+                                                      color: finalAmountToCollect > 0.01
+                                                          ? AppTheme.warningText
+                                                          : finalAmountToPay > 0.01
+                                                              ? AppTheme.errorText
+                                                              : AppTheme.successText,
                                                       fontSize: 28,
                                                       fontWeight:
                                                           FontWeight.bold,
@@ -703,16 +708,19 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                         vertical: 12,
                                                       ),
                                                 ),
-                                                onPressed:
-                                                    _openRecordPayoutDialog,
+                                                onPressed: finalAmountToPay > 0.01
+                                                    ? _openRecordPayoutDialog
+                                                    : null,
                                                 icon: const Icon(
                                                   Icons.payments,
                                                   size: 17,
                                                 ),
                                                 label: Text(
-                                                  netPayable >= 0.01
+                                                  finalAmountToPay > 0.01
                                                       ? 'Pay Rider'
-                                                      : 'Record Payout',
+                                                      : finalAmountToCollect > 0.01
+                                                          ? 'Record Collection'
+                                                          : 'Settled',
                                                   style: const TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.bold,
@@ -841,7 +849,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                               ),
                                               Expanded(
                                                 child: _buildLedgerMetric(
-                                                  'Collect From Rider',
+                                                  'COD Cash Collected',
                                                   '\u20B9${walletToCollect.toStringAsFixed(2)}',
                                                   valueColor:
                                                       AppTheme.warningText,
@@ -873,7 +881,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                         .spaceBetween,
                                                 children: [
                                                   Text(
-                                                    'COD/Floating Wallet To Collect: \u20B9${walletToCollect.toStringAsFixed(2)}',
+                                                    'COD cash held by rider: \u20B9${walletToCollect.toStringAsFixed(2)}',
                                                     style: const TextStyle(
                                                       color:
                                                           AppTheme.warningText,
@@ -883,9 +891,9 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                     ),
                                                   ),
                                                   Text(
-                                                    netPayable >= 0
-                                                        ? 'Net Pay Rider: \u20B9${netPayable.toStringAsFixed(2)}'
-                                                        : 'Net Collect From Rider: \u20B9${netPayable.abs().toStringAsFixed(2)}',
+                                                    finalAmountToCollect > 0.01
+                                                        ? 'Final amount to collect: \u20B9${finalAmountToCollect.toStringAsFixed(2)}'
+                                                        : 'Final amount to pay: \u20B9${finalAmountToPay.toStringAsFixed(2)}',
                                                     style: const TextStyle(
                                                       color:
                                                           AppTheme.textPrimary,
