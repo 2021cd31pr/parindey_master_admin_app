@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/delivery_partner.dart';
 import '../models/hotel_orders_accounting_response.dart';
 import '../models/rider_accounting.dart';
@@ -26,7 +27,8 @@ class RiderDetailHistoryScreen extends StatefulWidget {
   });
 
   @override
-  State<RiderDetailHistoryScreen> createState() => _RiderDetailHistoryScreenState();
+  State<RiderDetailHistoryScreen> createState() =>
+      _RiderDetailHistoryScreenState();
 }
 
 class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
@@ -47,20 +49,34 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
             height: 420,
             child: Column(
               children: [
-                Text('Unsettled: ₹${((wallet['unsettledPaise'] as num? ?? 0) / 100).toStringAsFixed(2)}'),
+                Text(
+                  'Unsettled: ₹${((wallet['unsettledPaise'] as num? ?? 0) / 100).toStringAsFixed(2)}',
+                ),
                 const Divider(),
                 Expanded(
                   child: entries.isEmpty
-                      ? const Center(child: Text('No collections or settlements yet.'))
+                      ? const Center(
+                          child: Text('No collections or settlements yet.'),
+                        )
                       : ListView.builder(
                           itemCount: entries.length,
                           itemBuilder: (context, index) {
-                            final entry = entries[index] as Map<String, dynamic>;
-                            final amount = (entry['amountPaise'] as num? ?? 0).toInt();
+                            final entry =
+                                entries[index] as Map<String, dynamic>;
+                            final amount = (entry['amountPaise'] as num? ?? 0)
+                                .toInt();
                             return ListTile(
-                              title: Text(entry['type'] == 'COD_COLLECTION' ? 'COD collected' : 'Settled with admin'),
-                              subtitle: Text(entry['occurredAt']?.toString() ?? ''),
-                              trailing: Text('${amount >= 0 ? '+' : '-'}₹${(amount.abs() / 100).toStringAsFixed(2)}'),
+                              title: Text(
+                                entry['type'] == 'COD_COLLECTION'
+                                    ? 'COD collected'
+                                    : 'Settled with admin',
+                              ),
+                              subtitle: Text(
+                                entry['occurredAt']?.toString() ?? '',
+                              ),
+                              trailing: Text(
+                                '${amount >= 0 ? '+' : '-'}₹${(amount.abs() / 100).toStringAsFixed(2)}',
+                              ),
                             );
                           },
                         ),
@@ -68,15 +84,22 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
               ],
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
         ),
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
+
   late TabController _tabController;
 
   AdminRiderAccountingResponse? _accountingData;
@@ -112,7 +135,10 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     super.dispose();
   }
 
-  Future<void> _loadRiderAccounting({int page = 0, bool isLoadMore = false}) async {
+  Future<void> _loadRiderAccounting({
+    int page = 0,
+    bool isLoadMore = false,
+  }) async {
     if (isLoadMore) {
       setState(() => _isLoadingMore = true);
     } else if (_accountingData == null) {
@@ -140,7 +166,8 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
         size: 20,
       );
 
-      final partner = isLoadMore ? _collectionPartner
+      final partner = isLoadMore
+          ? _collectionPartner
           : await _apiService.fetchCollectionPartner(widget.partnerId);
       if (mounted) {
         setState(() {
@@ -178,16 +205,21 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     String? tDate;
 
     if (filterKey == 'TODAY') {
-      fDate = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      fDate =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
       tDate = fDate;
     } else if (filterKey == 'WEEK') {
       final weekAgo = now.subtract(const Duration(days: 7));
-      fDate = '${weekAgo.year}-${weekAgo.month.toString().padLeft(2, '0')}-${weekAgo.day.toString().padLeft(2, '0')}';
-      tDate = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      fDate =
+          '${weekAgo.year}-${weekAgo.month.toString().padLeft(2, '0')}-${weekAgo.day.toString().padLeft(2, '0')}';
+      tDate =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     } else if (filterKey == 'MONTH') {
       final monthAgo = DateTime(now.year, now.month - 1, now.day);
-      fDate = '${monthAgo.year}-${monthAgo.month.toString().padLeft(2, '0')}-${monthAgo.day.toString().padLeft(2, '0')}';
-      tDate = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      fDate =
+          '${monthAgo.year}-${monthAgo.month.toString().padLeft(2, '0')}-${monthAgo.day.toString().padLeft(2, '0')}';
+      tDate =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     } else if (filterKey == 'CUSTOM') {
       final pickedRange = await showDateRangePicker(
         context: context,
@@ -195,8 +227,10 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
         lastDate: DateTime.now().add(const Duration(days: 1)),
       );
       if (pickedRange != null) {
-        fDate = '${pickedRange.start.year}-${pickedRange.start.month.toString().padLeft(2, '0')}-${pickedRange.start.day.toString().padLeft(2, '0')}';
-        tDate = '${pickedRange.end.year}-${pickedRange.end.month.toString().padLeft(2, '0')}-${pickedRange.end.day.toString().padLeft(2, '0')}';
+        fDate =
+            '${pickedRange.start.year}-${pickedRange.start.month.toString().padLeft(2, '0')}-${pickedRange.start.day.toString().padLeft(2, '0')}';
+        tDate =
+            '${pickedRange.end.year}-${pickedRange.end.month.toString().padLeft(2, '0')}-${pickedRange.end.day.toString().padLeft(2, '0')}';
       } else {
         return;
       }
@@ -213,25 +247,26 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
 
   void _openRecordPayoutDialog() async {
     final initP = widget.initialPartner;
-    final summary = _accountingData?.summary ?? RiderAccountingItem(
-      deliveryPartnerId: widget.partnerId,
-      name: _accountingData?.name ?? initP?.name ?? 'Rider',
-      phone: widget.phone ?? initP?.phone ?? '',
-      cityId: initP?.cityId ?? '',
-      cityName: _accountingData?.cityName ?? initP?.cityName ?? '',
-      vehicleNumber: _accountingData?.vehicleNumber ?? initP?.vehicleNumber ?? '',
-      active: initP?.active ?? true,
-      available: initP?.available ?? true,
-      rating: _accountingData?.rating ?? initP?.rating ?? 5.0,
-    );
+    final summary =
+        _accountingData?.summary ??
+        RiderAccountingItem(
+          deliveryPartnerId: widget.partnerId,
+          name: _accountingData?.name ?? initP?.name ?? 'Rider',
+          phone: widget.phone ?? initP?.phone ?? '',
+          cityId: initP?.cityId ?? '',
+          cityName: _accountingData?.cityName ?? initP?.cityName ?? '',
+          vehicleNumber:
+              _accountingData?.vehicleNumber ?? initP?.vehicleNumber ?? '',
+          active: initP?.active ?? true,
+          available: initP?.available ?? true,
+          rating: _accountingData?.rating ?? initP?.rating ?? 5.0,
+        );
 
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: true,
-      builder: (ctx) => RecordRiderPayoutDialog(
-        rider: summary,
-        onPayoutRecorded: () {},
-      ),
+      builder: (ctx) =>
+          RecordRiderPayoutDialog(rider: summary, onPayoutRecorded: () {}),
     );
 
     if (result == true) {
@@ -249,9 +284,15 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
           'Delete payout of \u20B9${payout.amount.toStringAsFixed(2)} (${payout.paymentMode})? Rider balance will increase accordingly.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.errorText, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.errorText,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -269,13 +310,18 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
         await _loadRiderAccounting(page: 0);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Payout entry deleted & rider balance refreshed.')),
+            const SnackBar(
+              content: Text('Payout entry deleted & rider balance refreshed.'),
+            ),
           );
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to delete payout: $e'), backgroundColor: AppTheme.errorText),
+            SnackBar(
+              content: Text('Failed to delete payout: $e'),
+              backgroundColor: AppTheme.errorText,
+            ),
           );
         }
       } finally {
@@ -302,9 +348,14 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                   onChanged: (value) => update(() => upiId = value.trim()),
                 ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
-              onPressed: settle || validRiderUpiId(upiId) ? () => Navigator.pop(ctx, true) : null,
+              onPressed: settle || validRiderUpiId(upiId)
+                  ? () => Navigator.pop(ctx, true)
+                  : null,
               child: Text(settle ? 'Confirm settlement' : 'Save'),
             ),
           ],
@@ -315,17 +366,23 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     setState(() => _isMutating = true);
     try {
       final updated = await _apiService.updateCollectionPartner(
-        partner.id, upiId: settle ? null : upiId,
+        partner.id,
+        upiId: settle ? null : upiId,
         expectedPaise: settle ? partner.unsettledCollectionPaise : null,
       );
       if (!mounted) return;
       setState(() => _collectionPartner = updated);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(settle ? 'Rider collections settled.' : 'Rider UPI ID updated.')),
+        SnackBar(
+          content: Text(
+            settle ? 'Rider collections settled.' : 'Rider UPI ID updated.',
+          ),
+        ),
       );
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
       }
     } finally {
       if (mounted) setState(() => _isMutating = false);
@@ -347,30 +404,42 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
   @override
   Widget build(BuildContext context) {
     final initP = widget.initialPartner;
-    final riderName = _accountingData?.name ?? initP?.name ?? 'Rider KPIs & Hisab';
-    final riderPhone = _accountingData?.phone ?? widget.phone ?? initP?.phone ?? '';
-    final vehicleNo = _accountingData?.vehicleNumber ?? initP?.vehicleNumber ?? '';
-    final dlNo = _accountingData?.drivingLicenseNumber ?? initP?.drivingLicenseNumber ?? '';
+    final riderName =
+        _accountingData?.name ?? initP?.name ?? 'Rider KPIs & Hisab';
+    final riderPhone =
+        _accountingData?.phone ?? widget.phone ?? initP?.phone ?? '';
+    final vehicleNo =
+        _accountingData?.vehicleNumber ?? initP?.vehicleNumber ?? '';
+    final dlNo =
+        _accountingData?.drivingLicenseNumber ??
+        initP?.drivingLicenseNumber ??
+        '';
     final cityName = _accountingData?.cityName ?? initP?.cityName ?? '';
     final rating = _accountingData?.rating ?? initP?.rating ?? 5.0;
     final isAvailable = _accountingData?.available ?? initP?.available ?? true;
 
-    final summary = _accountingData?.summary ?? RiderAccountingItem(
-      deliveryPartnerId: widget.partnerId,
-      name: riderName,
-      phone: riderPhone,
-      cityId: initP?.cityId ?? '',
-      cityName: cityName,
-      vehicleNumber: vehicleNo,
-      active: initP?.active ?? true,
-      available: isAvailable,
-      rating: rating,
-      totalOrders: initP?.totalDeliveries ?? 0,
-      deliveredOrders: initP?.totalDeliveries ?? 0,
-      activeOrders: initP?.activeOrderCount ?? 0,
-    );
+    final summary =
+        _accountingData?.summary ??
+        RiderAccountingItem(
+          deliveryPartnerId: widget.partnerId,
+          name: riderName,
+          phone: riderPhone,
+          cityId: initP?.cityId ?? '',
+          cityName: cityName,
+          vehicleNumber: vehicleNo,
+          active: initP?.active ?? true,
+          available: isAvailable,
+          rating: rating,
+          totalOrders: initP?.totalDeliveries ?? 0,
+          deliveredOrders: initP?.totalDeliveries ?? 0,
+          activeOrders: initP?.activeOrderCount ?? 0,
+        );
 
     final double balanceToPay = summary.lifetimePendingAmountToGive;
+    final double walletToCollect = _collectionPartner != null
+        ? _collectionPartner!.unsettledCollectionPaise / 100.0
+        : summary.codCashCollectedByRider;
+    final double netPayable = summary.netPayableAfterCod;
     final bool owesRider = balanceToPay > 0.01;
     final isWide = MediaQuery.sizeOf(context).width >= 960;
 
@@ -404,7 +473,8 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
               child: _isLoading && _accountingData == null
                   ? const DarkPulseLoader(
                       message: 'Loading rider delivery KPIs & payout ledger...',
-                      subMessage: 'Syncing orders, COD balance, and historical payouts',
+                      subMessage:
+                          'Syncing orders, COD balance, and historical payouts',
                     )
                   : RefreshIndicator(
                       color: AppTheme.secondaryAccent,
@@ -420,21 +490,31 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                 GlassContainer(
                                   borderRadius: 12,
                                   color: AppTheme.errorBg,
-                                  borderColor: AppTheme.errorText.withValues(alpha: 0.45),
+                                  borderColor: AppTheme.errorText.withValues(
+                                    alpha: 0.45,
+                                  ),
                                   margin: const EdgeInsets.only(bottom: 14),
                                   padding: const EdgeInsets.all(12),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.warning_amber_rounded, color: AppTheme.errorText, size: 18),
+                                      const Icon(
+                                        Icons.warning_amber_rounded,
+                                        color: AppTheme.errorText,
+                                        size: 18,
+                                      ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
                                           'Could not sync full rider ledger: $_loadError',
-                                          style: const TextStyle(color: AppTheme.errorText, fontSize: 12),
+                                          style: const TextStyle(
+                                            color: AppTheme.errorText,
+                                            fontSize: 12,
+                                          ),
                                         ),
                                       ),
                                       TextButton(
-                                        onPressed: () => _loadRiderAccounting(page: 0),
+                                        onPressed: () =>
+                                            _loadRiderAccounting(page: 0),
                                         child: const Text('Retry'),
                                       ),
                                     ],
@@ -447,7 +527,8 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                 rightFlex: 7,
                                 breakpoint: 920,
                                 left: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     // RIDER PROFILE HEADER
                                     GlassContainer(
@@ -456,18 +537,23 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                       child: Row(
                                         children: [
                                           CircleAvatar(
-                                            backgroundColor: owesRider ? AppTheme.errorBg : AppTheme.successBg,
+                                            backgroundColor: owesRider
+                                                ? AppTheme.errorBg
+                                                : AppTheme.successBg,
                                             radius: 24,
                                             child: Icon(
                                               Icons.two_wheeler,
-                                              color: owesRider ? AppTheme.errorText : AppTheme.successText,
+                                              color: owesRider
+                                                  ? AppTheme.errorText
+                                                  : AppTheme.successText,
                                               size: 24,
                                             ),
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(
                                             child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
                                                 Row(
                                                   children: [
@@ -476,25 +562,45 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                         riderName,
                                                         style: const TextStyle(
                                                           fontSize: 16,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: AppTheme.textPrimary,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          color: AppTheme
+                                                              .textPrimary,
                                                         ),
-                                                        overflow: TextOverflow.ellipsis,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
                                                       ),
                                                     ),
                                                     const SizedBox(width: 6),
                                                     Container(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 3,
+                                                          ),
                                                       decoration: BoxDecoration(
-                                                        color: isAvailable ? AppTheme.successBg : AppTheme.surfaceElevated,
-                                                        borderRadius: BorderRadius.circular(8),
+                                                        color: isAvailable
+                                                            ? AppTheme.successBg
+                                                            : AppTheme
+                                                                  .surfaceElevated,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
                                                       ),
                                                       child: Text(
-                                                        isAvailable ? 'ONLINE' : 'OFFLINE',
+                                                        isAvailable
+                                                            ? 'ONLINE'
+                                                            : 'OFFLINE',
                                                         style: TextStyle(
-                                                          color: isAvailable ? AppTheme.successText : AppTheme.textSecondary,
+                                                          color: isAvailable
+                                                              ? AppTheme
+                                                                    .successText
+                                                              : AppTheme
+                                                                    .textSecondary,
                                                           fontSize: 9,
-                                                          fontWeight: FontWeight.bold,
+                                                          fontWeight:
+                                                              FontWeight.bold,
                                                         ),
                                                       ),
                                                     ),
@@ -503,13 +609,22 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                 const SizedBox(height: 4),
                                                 Text(
                                                   '$riderPhone \u2022 $cityName',
-                                                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                                                  style: const TextStyle(
+                                                    color:
+                                                        AppTheme.textSecondary,
+                                                    fontSize: 12,
+                                                  ),
                                                 ),
-                                                if (vehicleNo.isNotEmpty || dlNo.isNotEmpty) ...[
+                                                if (vehicleNo.isNotEmpty ||
+                                                    dlNo.isNotEmpty) ...[
                                                   const SizedBox(height: 2),
                                                   Text(
                                                     'Vehicle: ${vehicleNo.isNotEmpty ? vehicleNo : "N/A"} | DL: ${dlNo.isNotEmpty ? dlNo : "N/A"}',
-                                                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                                                    style: const TextStyle(
+                                                      color: AppTheme
+                                                          .textSecondary,
+                                                      fontSize: 11,
+                                                    ),
                                                   ),
                                                 ],
                                               ],
@@ -528,110 +643,191 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                           ? const Color(0xFF28121B)
                                           : const Color(0xFF0B2922),
                                       borderColor: owesRider
-                                          ? AppTheme.errorText.withValues(alpha: 0.45)
-                                          : AppTheme.successText.withValues(alpha: 0.45),
+                                          ? AppTheme.errorText.withValues(
+                                              alpha: 0.45,
+                                            )
+                                          : AppTheme.successText.withValues(
+                                              alpha: 0.45,
+                                            ),
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: [
                                               Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
                                                   Text(
-                                                    owesRider ? 'BALANCE TO PAY RIDER' : 'PAYOUT BALANCE SETTLED',
+                                                    netPayable >= 0.01
+                                                        ? 'NET PAYABLE TO RIDER'
+                                                        : 'NET TO COLLECT FROM RIDER',
                                                     style: TextStyle(
-                                                      color: owesRider ? AppTheme.errorText : AppTheme.successText,
+                                                      color: netPayable >= 0.01
+                                                          ? AppTheme.errorText
+                                                          : AppTheme
+                                                                .warningText,
                                                       fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
+                                                      fontWeight:
+                                                          FontWeight.bold,
                                                       letterSpacing: 0.6,
                                                     ),
                                                   ),
                                                   const SizedBox(height: 4),
                                                   Text(
-                                                    '\u20B9${balanceToPay.toStringAsFixed(2)}',
+                                                    '\u20B9${netPayable.abs().toStringAsFixed(2)}',
                                                     style: TextStyle(
-                                                      color: owesRider ? AppTheme.errorText : AppTheme.successText,
+                                                      color: netPayable >= 0.01
+                                                          ? AppTheme.errorText
+                                                          : AppTheme
+                                                                .warningText,
                                                       fontSize: 28,
-                                                      fontWeight: FontWeight.bold,
+                                                      fontWeight:
+                                                          FontWeight.bold,
                                                     ),
                                                   ),
                                                 ],
                                               ),
                                               ElevatedButton.icon(
                                                 style: ElevatedButton.styleFrom(
-                                                  backgroundColor: owesRider ? AppTheme.successText : AppTheme.primaryAccent,
+                                                  backgroundColor: owesRider
+                                                      ? AppTheme.successText
+                                                      : AppTheme.primaryAccent,
                                                   foregroundColor: Colors.white,
-                                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 14,
+                                                        vertical: 12,
+                                                      ),
                                                 ),
-                                                onPressed: _openRecordPayoutDialog,
-                                                icon: const Icon(Icons.payments, size: 17),
+                                                onPressed:
+                                                    _openRecordPayoutDialog,
+                                                icon: const Icon(
+                                                  Icons.payments,
+                                                  size: 17,
+                                                ),
                                                 label: Text(
-                                                  owesRider ? 'Pay Rider' : 'Record Payout',
-                                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                                  netPayable >= 0.01
+                                                      ? 'Pay Rider'
+                                                      : 'Record Payout',
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
                                                 ),
                                               ),
                                             ],
                                           ),
-                                          if (_collectionPartner case final partner?) ...[
+                                          if (_collectionPartner
+                                              case final partner?) ...[
                                             const SizedBox(height: 12),
                                             ListTile(
                                               contentPadding: EdgeInsets.zero,
-                                              leading: Icon(partner.settlementRequired ? Icons.lock_outline : Icons.account_balance_wallet_outlined),
-                                              title: Text(partner.settlementRequired
-                                                  ? 'Settlement required · new orders paused'
-                                                  : 'Rider collections'),
-                                              subtitle: Text(_apiService.canManageCollections
-                                                  ? '₹${(partner.unsettledCollectionPaise / 100).toStringAsFixed(2)} unsettled · UPI ${partner.upiId.isEmpty ? "unassigned" : partner.upiId}'
-                                                  : 'Approve access with your passkey to manage collections.'),
+                                              leading: Icon(
+                                                partner.settlementRequired
+                                                    ? Icons.lock_outline
+                                                    : Icons
+                                                          .account_balance_wallet_outlined,
+                                              ),
+                                              title: Text(
+                                                partner.settlementRequired
+                                                    ? 'Settlement required · new orders paused'
+                                                    : 'Rider collections',
+                                              ),
+                                              subtitle: Text(
+                                                _apiService.canManageCollections
+                                                    ? '₹${(partner.unsettledCollectionPaise / 100).toStringAsFixed(2)} unsettled · UPI ${partner.upiId.isEmpty ? "unassigned" : partner.upiId}'
+                                                    : 'Approve access with your passkey to manage collections.',
+                                              ),
                                             ),
-                                            if (!_apiService.canManageCollections && supportsCollectionPasskeys)
+                                            if (!_apiService
+                                                    .canManageCollections &&
+                                                supportsCollectionPasskeys)
                                               TextButton(
                                                 onPressed: () async {
                                                   try {
-                                                    if (await authorizeRiderCollections(context, _apiService) && mounted) {
-                                                      await _loadRiderAccounting(page: 0);
+                                                    if (await authorizeRiderCollections(
+                                                          context,
+                                                          _apiService,
+                                                        ) &&
+                                                        mounted) {
+                                                      await _loadRiderAccounting(
+                                                        page: 0,
+                                                      );
                                                     }
                                                   } catch (_) {
                                                     if (mounted) {
-                                                      ScaffoldMessenger.of(this.context).showSnackBar(
-                                                        const SnackBar(content: Text('Could not authorize rider collections. Try again.')),
+                                                      ScaffoldMessenger.of(
+                                                        this.context,
+                                                      ).showSnackBar(
+                                                        const SnackBar(
+                                                          content: Text(
+                                                            'Could not authorize rider collections. Try again.',
+                                                          ),
+                                                        ),
                                                       );
                                                     }
                                                   }
                                                 },
-                                                child: const Text('Approve access with passkey'),
+                                                child: const Text(
+                                                  'Approve access with passkey',
+                                                ),
                                               ),
-                                            if (_apiService.canManageCollections)
-                                            Wrap(
-                                              spacing: 12,
-                                              children: [
-                                                OutlinedButton(
-                                                  onPressed: _isMutating ? null : () => _updateCollection(settle: false),
-                                                  child: const Text('Edit UPI ID'),
-                                                ),
-                                                OutlinedButton(
-                                                  onPressed: _showWalletHistory,
-                                                  child: const Text('COD history'),
-                                                ),
-                                                FilledButton(
-                                                  onPressed: _isMutating || partner.unsettledCollectionPaise == 0
-                                                      ? null : () => _updateCollection(settle: true),
-                                                  child: const Text('Confirm settlement'),
-                                                ),
-                                              ],
-                                            ),
+                                            if (_apiService
+                                                .canManageCollections)
+                                              Wrap(
+                                                spacing: 12,
+                                                children: [
+                                                  OutlinedButton(
+                                                    onPressed: _isMutating
+                                                        ? null
+                                                        : () =>
+                                                              _updateCollection(
+                                                                settle: false,
+                                                              ),
+                                                    child: const Text(
+                                                      'Edit UPI ID',
+                                                    ),
+                                                  ),
+                                                  OutlinedButton(
+                                                    onPressed:
+                                                        _showWalletHistory,
+                                                    child: const Text(
+                                                      'COD history',
+                                                    ),
+                                                  ),
+                                                  FilledButton(
+                                                    onPressed:
+                                                        _isMutating ||
+                                                            partner.unsettledCollectionPaise ==
+                                                                0
+                                                        ? null
+                                                        : () =>
+                                                              _updateCollection(
+                                                                settle: true,
+                                                              ),
+                                                    child: const Text(
+                                                      'Confirm settlement',
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                           ],
                                           const SizedBox(height: 12),
 
-                                          const Divider(color: AppTheme.borderLight, height: 1),
+                                          const Divider(
+                                            color: AppTheme.borderLight,
+                                            height: 1,
+                                          ),
                                           const SizedBox(height: 10),
                                           Row(
                                             children: [
                                               Expanded(
                                                 child: _buildLedgerMetric(
-                                                  'Lifetime Earned',
+                                                  'Total Earned (All Time)',
                                                   '\u20B9${summary.lifetimeEarnedPayout.toStringAsFixed(2)}',
                                                 ),
                                               ),
@@ -639,44 +835,63 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                 child: _buildLedgerMetric(
                                                   'Already Paid',
                                                   '\u20B9${summary.lifetimePaidToRider.toStringAsFixed(2)}',
-                                                  valueColor: AppTheme.successText,
+                                                  valueColor:
+                                                      AppTheme.successText,
                                                 ),
                                               ),
                                               Expanded(
                                                 child: _buildLedgerMetric(
-                                                  'In-Transit Est.',
-                                                  '\u20B9${summary.activeInProgressPayout.toStringAsFixed(2)}',
-                                                  valueColor: AppTheme.warningText,
+                                                  'Collect From Rider',
+                                                  '\u20B9${walletToCollect.toStringAsFixed(2)}',
+                                                  valueColor:
+                                                      AppTheme.warningText,
                                                 ),
                                               ),
                                             ],
                                           ),
-                                          if (summary.codCashCollectedByRider > 0) ...[
+                                          if (summary.codCashCollectedByRider >
+                                              0) ...[
                                             const SizedBox(height: 10),
                                             Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: BoxDecoration(
                                                 color: AppTheme.warningBg,
-                                                borderRadius: BorderRadius.circular(10),
-                                                border: Border.all(color: AppTheme.warningText.withValues(alpha: 0.35)),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color: AppTheme.warningText
+                                                      .withValues(alpha: 0.35),
+                                                ),
                                               ),
                                               child: Row(
-                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
                                                 children: [
                                                   Text(
-                                                    'COD Cash With Rider: \u20B9${summary.codCashCollectedByRider.toStringAsFixed(0)}',
+                                                    'COD/Floating Wallet To Collect: \u20B9${walletToCollect.toStringAsFixed(2)}',
                                                     style: const TextStyle(
-                                                      color: AppTheme.warningText,
+                                                      color:
+                                                          AppTheme.warningText,
                                                       fontSize: 11,
-                                                      fontWeight: FontWeight.w600,
+                                                      fontWeight:
+                                                          FontWeight.w600,
                                                     ),
                                                   ),
                                                   Text(
-                                                    'Net After COD: \u20B9${summary.netPayableAfterCod.toStringAsFixed(0)}',
+                                                    netPayable >= 0
+                                                        ? 'Net Pay Rider: \u20B9${netPayable.toStringAsFixed(2)}'
+                                                        : 'Net Collect From Rider: \u20B9${netPayable.abs().toStringAsFixed(2)}',
                                                     style: const TextStyle(
-                                                      color: AppTheme.textPrimary,
+                                                      color:
+                                                          AppTheme.textPrimary,
                                                       fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
+                                                      fontWeight:
+                                                          FontWeight.bold,
                                                     ),
                                                   ),
                                                 ],
@@ -693,31 +908,66 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                       borderRadius: 14,
                                       padding: const EdgeInsets.all(12),
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Row(
                                             children: [
-                                              const Icon(Icons.date_range, size: 15, color: AppTheme.secondaryAccent),
+                                              const Icon(
+                                                Icons.date_range,
+                                                size: 15,
+                                                color: AppTheme.secondaryAccent,
+                                              ),
                                               const SizedBox(width: 6),
                                               const Text(
                                                 'Filter Delivery & Payout Window',
-                                                style: TextStyle(color: AppTheme.textPrimary, fontSize: 12, fontWeight: FontWeight.bold),
+                                                style: TextStyle(
+                                                  color: AppTheme.textPrimary,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
                                               ),
                                               const Spacer(),
                                               DropdownButton<String?>(
                                                 value: _selectedStatus,
-                                                dropdownColor: AppTheme.surfaceElevated,
-                                                underline: const SizedBox.shrink(),
-                                                hint: const Text('All Statuses', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
-                                                style: const TextStyle(color: AppTheme.textPrimary, fontSize: 11),
+                                                dropdownColor:
+                                                    AppTheme.surfaceElevated,
+                                                underline:
+                                                    const SizedBox.shrink(),
+                                                hint: const Text(
+                                                  'All Statuses',
+                                                  style: TextStyle(
+                                                    color:
+                                                        AppTheme.textSecondary,
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                                style: const TextStyle(
+                                                  color: AppTheme.textPrimary,
+                                                  fontSize: 11,
+                                                ),
                                                 items: const [
-                                                  DropdownMenuItem(value: null, child: Text('All Statuses')),
-                                                  DropdownMenuItem(value: 'DELIVERED', child: Text('Delivered')),
-                                                  DropdownMenuItem(value: 'CANCELLED', child: Text('Cancelled')),
-                                                  DropdownMenuItem(value: 'OUT_FOR_DELIVERY', child: Text('In Transit')),
+                                                  DropdownMenuItem(
+                                                    value: null,
+                                                    child: Text('All Statuses'),
+                                                  ),
+                                                  DropdownMenuItem(
+                                                    value: 'DELIVERED',
+                                                    child: Text('Delivered'),
+                                                  ),
+                                                  DropdownMenuItem(
+                                                    value: 'CANCELLED',
+                                                    child: Text('Cancelled'),
+                                                  ),
+                                                  DropdownMenuItem(
+                                                    value: 'OUT_FOR_DELIVERY',
+                                                    child: Text('In Transit'),
+                                                  ),
                                                 ],
                                                 onChanged: (v) {
-                                                  setState(() => _selectedStatus = v);
+                                                  setState(
+                                                    () => _selectedStatus = v,
+                                                  );
                                                   _loadRiderAccounting(page: 0);
                                                 },
                                               ),
@@ -728,11 +978,26 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                             scrollDirection: Axis.horizontal,
                                             child: Row(
                                               children: [
-                                                _buildDateChip('ALL', 'All Time'),
-                                                _buildDateChip('TODAY', 'Today'),
-                                                _buildDateChip('WEEK', '7 Days'),
-                                                _buildDateChip('MONTH', 'This Month'),
-                                                _buildDateChip('CUSTOM', 'Custom'),
+                                                _buildDateChip(
+                                                  'ALL',
+                                                  'All Time',
+                                                ),
+                                                _buildDateChip(
+                                                  'TODAY',
+                                                  'Today',
+                                                ),
+                                                _buildDateChip(
+                                                  'WEEK',
+                                                  '7 Days',
+                                                ),
+                                                _buildDateChip(
+                                                  'MONTH',
+                                                  'This Month',
+                                                ),
+                                                _buildDateChip(
+                                                  'CUSTOM',
+                                                  'Custom',
+                                                ),
                                               ],
                                             ),
                                           ),
@@ -742,34 +1007,42 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                   ],
                                 ),
                                 right: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     // ANIMATED DELIVERY KPI GRAPHS (NO KPI CARDS)
                                     ResponsiveSplitRow(
                                       breakpoint: 580,
                                       left: AnimatedDonutKpiGraph(
                                         title: 'Order Execution Graph',
-                                        subtitle: 'Delivered vs Active vs Cancelled',
+                                        subtitle:
+                                            'Delivered vs Active vs Cancelled',
                                         animationSeed: _animSeed,
                                         centerTitle: 'Total Orders',
                                         centerValue: '${summary.totalOrders}',
                                         segments: [
                                           DonutSegment(
                                             label: 'Delivered',
-                                            value: summary.deliveredOrders.toDouble(),
-                                            displayValue: '${summary.deliveredOrders}',
+                                            value: summary.deliveredOrders
+                                                .toDouble(),
+                                            displayValue:
+                                                '${summary.deliveredOrders}',
                                             color: AppTheme.successText,
                                           ),
                                           DonutSegment(
                                             label: 'Active In-Transit',
-                                            value: summary.activeOrders.toDouble(),
-                                            displayValue: '${summary.activeOrders}',
+                                            value: summary.activeOrders
+                                                .toDouble(),
+                                            displayValue:
+                                                '${summary.activeOrders}',
                                             color: AppTheme.warningText,
                                           ),
                                           DonutSegment(
                                             label: 'Cancelled',
-                                            value: summary.cancelledOrders.toDouble(),
-                                            displayValue: '${summary.cancelledOrders}',
+                                            value: summary.cancelledOrders
+                                                .toDouble(),
+                                            displayValue:
+                                                '${summary.cancelledOrders}',
                                             color: AppTheme.errorText,
                                           ),
                                         ],
@@ -779,36 +1052,45 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                         subtitle: 'Lifetime vs Selected Period (\u20B9)',
                                         animationSeed: _animSeed,
                                         chartHeight: 148,
-                                        badgeText: '${summary.payoutCount} Payouts',
+                                        badgeText:
+                                            '${summary.payoutCount} Payouts',
                                         items: [
                                           GraphBarItem(
                                             label: 'Earned (All)',
                                             value: summary.lifetimeEarnedPayout,
-                                            displayValue: '\u20B9${summary.lifetimeEarnedPayout.toStringAsFixed(0)}',
+                                            displayValue:
+                                                '\u20B9${summary.lifetimeEarnedPayout.toStringAsFixed(0)}',
                                             color: AppTheme.primaryAccent,
                                           ),
                                           GraphBarItem(
                                             label: 'Paid (All)',
                                             value: summary.lifetimePaidToRider,
-                                            displayValue: '\u20B9${summary.lifetimePaidToRider.toStringAsFixed(0)}',
+                                            displayValue:
+                                                '\u20B9${summary.lifetimePaidToRider.toStringAsFixed(0)}',
                                             color: AppTheme.successText,
                                           ),
                                           GraphBarItem(
-                                            label: 'To Pay',
-                                            value: summary.lifetimePendingAmountToGive,
-                                            displayValue: '\u20B9${summary.lifetimePendingAmountToGive.toStringAsFixed(0)}',
-                                            color: owesRider ? AppTheme.errorText : AppTheme.secondaryAccent,
+                                            label: 'Net Payable',
+                                            value: netPayable.abs(),
+                                            displayValue:
+                                                '${netPayable < 0 ? '-' : ''}\u20B9${netPayable.abs().toStringAsFixed(0)}',
+                                            color: owesRider
+                                                ? AppTheme.errorText
+                                                : AppTheme.secondaryAccent,
                                           ),
                                           GraphBarItem(
                                             label: 'Period Earned',
-                                            value: summary.deliveredEarnedPayout,
-                                            displayValue: '\u20B9${summary.deliveredEarnedPayout.toStringAsFixed(0)}',
+                                            value:
+                                                summary.deliveredEarnedPayout,
+                                            displayValue:
+                                                '\u20B9${summary.deliveredEarnedPayout.toStringAsFixed(0)}',
                                             color: AppTheme.infoText,
                                           ),
                                           GraphBarItem(
                                             label: 'Period Paid',
                                             value: summary.totalPaidToRider,
-                                            displayValue: '\u20B9${summary.totalPaidToRider.toStringAsFixed(0)}',
+                                            displayValue:
+                                                '\u20B9${summary.totalPaidToRider.toStringAsFixed(0)}',
                                             color: AppTheme.purpleText,
                                           ),
                                         ],
@@ -823,7 +1105,9 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                         ProgressMetricItem(
                                           label: 'Order Completion Rate',
                                           value: summary.totalOrders > 0
-                                              ? (summary.deliveredOrders / summary.totalOrders) * 100
+                                              ? (summary.deliveredOrders /
+                                                        summary.totalOrders) *
+                                                    100
                                               : 0,
                                           maxValue: 100,
                                           displayValue: summary.totalOrders > 0
@@ -834,25 +1118,35 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                         ProgressMetricItem(
                                           label: 'Total Distance Covered',
                                           value: summary.totalDistanceKm,
-                                          maxValue: summary.totalDistanceKm > 0 ? summary.totalDistanceKm * 1.2 : 10,
-                                          displayValue: '${summary.totalDistanceKm.toStringAsFixed(1)} km',
+                                          maxValue: summary.totalDistanceKm > 0
+                                              ? summary.totalDistanceKm * 1.2
+                                              : 10,
+                                          displayValue:
+                                              '${summary.totalDistanceKm.toStringAsFixed(1)} km',
                                           color: AppTheme.secondaryAccent,
                                         ),
                                         ProgressMetricItem(
                                           label: 'Rider Rating Score',
                                           value: rating,
                                           maxValue: 5.0,
-                                          displayValue: '${rating.toStringAsFixed(1)} / 5.0 \u2605',
+                                          displayValue:
+                                              '${rating.toStringAsFixed(1)} / 5.0 \u2605',
                                           color: AppTheme.warningText,
-                                          badge: '${_accountingData?.totalDeliveries ?? initP?.totalDeliveries ?? summary.deliveredOrders} total deliv',
+                                          badge:
+                                              '${_accountingData?.totalDeliveries ?? initP?.totalDeliveries ?? summary.deliveredOrders} total deliv',
                                         ),
                                         ProgressMetricItem(
                                           label: 'Lifetime Payout Settled %',
-                                          value: summary.lifetimeEarnedPayout > 0
-                                              ? (summary.lifetimePaidToRider / summary.lifetimeEarnedPayout) * 100
+                                          value:
+                                              summary.lifetimeEarnedPayout > 0
+                                              ? (summary.lifetimePaidToRider /
+                                                        summary
+                                                            .lifetimeEarnedPayout) *
+                                                    100
                                               : 100,
                                           maxValue: 100,
-                                          displayValue: summary.lifetimeEarnedPayout > 0
+                                          displayValue:
+                                              summary.lifetimeEarnedPayout > 0
                                               ? '${((summary.lifetimePaidToRider / summary.lifetimeEarnedPayout) * 100).clamp(0, 100).toStringAsFixed(0)}%'
                                               : '100%',
                                           color: AppTheme.primaryAccent,
@@ -872,13 +1166,17 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                   leftFlex: 6,
                                   rightFlex: 4,
                                   left: _buildSectionCard(
-                                    title: 'Delivery History (${_orders.length})',
-                                    subtitle: 'Orders delivered & earned payouts',
+                                    title:
+                                        'Delivery History (${_orders.length})',
+                                    subtitle:
+                                        'Orders delivered & earned payouts',
                                     child: _buildDeliveryHistoryList(),
                                   ),
                                   right: _buildSectionCard(
-                                    title: 'Payment History (${_payouts.length})',
-                                    subtitle: 'Recorded admin-to-rider settlements',
+                                    title:
+                                        'Payment History (${_payouts.length})',
+                                    subtitle:
+                                        'Recorded admin-to-rider settlements',
                                     child: _buildPaymentHistoryList(),
                                   ),
                                 )
@@ -891,8 +1189,14 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                       TabBar(
                                         controller: _tabController,
                                         tabs: [
-                                          Tab(text: 'Delivery History (${_orders.length})'),
-                                          Tab(text: 'Payment History (${_payouts.length})'),
+                                          Tab(
+                                            text:
+                                                'Delivery History (${_orders.length})',
+                                          ),
+                                          Tab(
+                                            text:
+                                                'Payment History (${_payouts.length})',
+                                          ),
                                         ],
                                       ),
                                       SizedBox(
@@ -902,7 +1206,8 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                           children: [
                                             SingleChildScrollView(
                                               padding: const EdgeInsets.all(12),
-                                              child: _buildDeliveryHistoryList(),
+                                              child:
+                                                  _buildDeliveryHistoryList(),
                                             ),
                                             SingleChildScrollView(
                                               padding: const EdgeInsets.all(12),
@@ -937,9 +1242,19 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(subtitle, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+          Text(
+            subtitle,
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+          ),
           const Divider(height: 18),
           child,
         ],
@@ -951,7 +1266,10 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
+        Text(
+          label,
+          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10),
+        ),
         const SizedBox(height: 2),
         Text(
           value,
@@ -977,7 +1295,9 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
         decoration: BoxDecoration(
           color: isSelected ? AppTheme.primaryAccent : AppTheme.surfaceElevated,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isSelected ? AppTheme.primaryAccent : AppTheme.borderLight),
+          border: Border.all(
+            color: isSelected ? AppTheme.primaryAccent : AppTheme.borderLight,
+          ),
         ),
         child: Text(
           label,
@@ -996,7 +1316,10 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Center(
-          child: Text('No delivery orders recorded in selected period.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+          child: Text(
+            'No delivery orders recorded in selected period.',
+            style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+          ),
         ),
       );
     }
@@ -1006,7 +1329,9 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
         ..._orders.map((order) {
           final isCancelled = order.status == 'CANCELLED';
           final isDelivered = order.status == 'DELIVERED';
-          final formattedId = order.orderId.length > 8 ? order.orderId.substring(0, 8).toUpperCase() : order.orderId;
+          final formattedId = order.orderId.length > 8
+              ? order.orderId.substring(0, 8).toUpperCase()
+              : order.orderId;
 
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
@@ -1025,20 +1350,35 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                     Expanded(
                       child: Text(
                         '#$formattedId \u2022 ${_formatShortTimestamp(order.createdAt)}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          color: AppTheme.textPrimary,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
-                        color: isCancelled ? AppTheme.errorBg : (isDelivered ? AppTheme.successBg : AppTheme.warningBg),
+                        color: isCancelled
+                            ? AppTheme.errorBg
+                            : (isDelivered
+                                  ? AppTheme.successBg
+                                  : AppTheme.warningBg),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         order.status,
                         style: TextStyle(
-                          color: isCancelled ? AppTheme.errorText : (isDelivered ? AppTheme.successText : AppTheme.warningText),
+                          color: isCancelled
+                              ? AppTheme.errorText
+                              : (isDelivered
+                                    ? AppTheme.successText
+                                    : AppTheme.warningText),
                           fontSize: 9,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1049,25 +1389,40 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    const Icon(Icons.store, size: 13, color: AppTheme.secondaryAccent),
+                    const Icon(
+                      Icons.store,
+                      size: 13,
+                      color: AppTheme.secondaryAccent,
+                    ),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
                         order.restaurantName,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Text(
                       'Payout: \u20B9${order.payableToDeliveryBoy.toStringAsFixed(0)}',
-                      style: const TextStyle(color: AppTheme.successText, fontWeight: FontWeight.bold, fontSize: 12),
+                      style: const TextStyle(
+                        color: AppTheme.successText,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 3),
                 Text(
                   'To: ${order.customerName} (${order.deliveryAddress})',
-                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 11,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1078,22 +1433,32 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                     Expanded(
                       child: Text(
                         'Distance: ${order.distanceKm.toStringAsFixed(1)} km \u2022 ${order.itemsSummary}',
-                        style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10),
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 10,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
-                        color: order.paymentMethod == 'COD' ? AppTheme.warningBg : AppTheme.infoBg,
+                        color: order.paymentMethod == 'COD'
+                            ? AppTheme.warningBg
+                            : AppTheme.infoBg,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         '${order.paymentMethod}: \u20B9${order.customerPaid.toStringAsFixed(0)}',
                         style: TextStyle(
-                          color: order.paymentMethod == 'COD' ? AppTheme.warningText : AppTheme.infoText,
+                          color: order.paymentMethod == 'COD'
+                              ? AppTheme.warningText
+                              : AppTheme.infoText,
                           fontSize: 9,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1110,10 +1475,25 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: _isLoadingMore ? null : () => _loadRiderAccounting(page: _currentPage + 1, isLoadMore: true),
+              onPressed: _isLoadingMore
+                  ? null
+                  : () => _loadRiderAccounting(
+                      page: _currentPage + 1,
+                      isLoadMore: true,
+                    ),
               child: _isLoadingMore
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.secondaryAccent))
-                  : Text('Load More Orders (Page ${_currentPage + 2} of $_totalPages)', style: const TextStyle(fontSize: 12)),
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppTheme.secondaryAccent,
+                      ),
+                    )
+                  : Text(
+                      'Load More Orders (Page ${_currentPage + 2} of $_totalPages)',
+                      style: const TextStyle(fontSize: 12),
+                    ),
             ),
           ),
         ],
@@ -1126,7 +1506,10 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Center(
-          child: Text('No payouts recorded to this rider yet.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+          child: Text(
+            'No payouts recorded to this rider yet.',
+            style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+          ),
         ),
       );
     }
@@ -1146,7 +1529,11 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
               CircleAvatar(
                 backgroundColor: AppTheme.successBg,
                 radius: 18,
-                child: const Icon(Icons.payments, color: AppTheme.successText, size: 17),
+                child: const Icon(
+                  Icons.payments,
+                  color: AppTheme.successText,
+                  size: 17,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1158,26 +1545,66 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                       children: [
                         Text(
                           '\u20B9${p.amount.toStringAsFixed(2)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.successText),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: AppTheme.successText,
+                          ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: AppTheme.infoBg, borderRadius: BorderRadius.circular(6)),
-                          child: Text(p.paymentMode, style: const TextStyle(color: AppTheme.infoText, fontSize: 9, fontWeight: FontWeight.bold)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.infoBg,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            p.paymentMode,
+                            style: const TextStyle(
+                              color: AppTheme.infoText,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text('Paid at ${_formatShortTimestamp(p.paidAt)}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
-                    if (p.referenceNumber != null && p.referenceNumber!.isNotEmpty)
-                      Text('Ref: ${p.referenceNumber}', style: const TextStyle(color: AppTheme.textPrimary, fontSize: 10)),
+                    Text(
+                      'Paid at ${_formatShortTimestamp(p.paidAt)}',
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 10,
+                      ),
+                    ),
+                    if (p.referenceNumber != null &&
+                        p.referenceNumber!.isNotEmpty)
+                      Text(
+                        'Ref: ${p.referenceNumber}',
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 10,
+                        ),
+                      ),
                     if (p.notes != null && p.notes!.isNotEmpty)
-                      Text('Note: ${p.notes}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
+                      Text(
+                        'Note: ${p.notes}',
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 10,
+                        ),
+                      ),
                   ],
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.delete_outline, color: AppTheme.errorText, size: 18),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: AppTheme.errorText,
+                  size: 18,
+                ),
                 onPressed: () => _deletePayout(p),
                 tooltip: 'Delete Payout Entry',
               ),
