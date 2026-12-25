@@ -675,6 +675,22 @@ class ApiService {
     );
   }
 
+  Future<DeliveryPartner> disableRiderForFloatingWallet(
+    String partnerId,
+  ) async {
+    final response = await _executeWithTimeout(
+      () => _client.post(
+        Uri.parse(
+          '$baseUrl/api/v1/admin/delivery-partners/$partnerId/disable-floating-wallet',
+        ),
+        headers: _headers,
+      ),
+    );
+    if (response.statusCode == 200)
+      return DeliveryPartner.fromJson(json.decode(response.body));
+    throw Exception('Could not disable rider [HTTP ${response.statusCode}]');
+  }
+
   Uri _collectionAccessUri([String suffix = '']) =>
       Uri.parse('$baseUrl/api/v1/admin/rider-collection-access$suffix');
 

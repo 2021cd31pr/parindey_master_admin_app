@@ -211,6 +211,17 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
     }
   }
 
+  Future<void> _disableWalletFullRider(DeliveryPartner partner) async {
+    try {
+      await _apiService.disableRiderForFloatingWallet(partner.id);
+      await _loadPartners();
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Widget _buildBody() {
     final filtered = _partners.where((p) {
       if (_searchQuery.trim().isEmpty) return true;
@@ -726,6 +737,28 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                                           ],
                                         ),
                                         const Divider(height: 16),
+                                        if (partner.settlementRequired &&
+                                            !isPending)
+                                          Align(
+                                            alignment: Alignment.centerRight,
+                                            child: TextButton.icon(
+                                              onPressed: () =>
+                                                  _disableWalletFullRider(
+                                                    partner,
+                                                  ),
+                                              icon: const Icon(
+                                                Icons.block,
+                                                size: 16,
+                                              ),
+                                              label: const Text(
+                                                'Disable: wallet limit full',
+                                              ),
+                                              style: TextButton.styleFrom(
+                                                foregroundColor:
+                                                    AppTheme.errorText,
+                                              ),
+                                            ),
+                                          ),
                                         if (isPending)
                                           Row(
                                             children: [
