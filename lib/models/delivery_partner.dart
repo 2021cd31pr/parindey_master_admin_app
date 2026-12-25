@@ -12,6 +12,7 @@ class DeliveryPartner {
   final bool settlementRequired;
   final String? userId;
   final bool active;
+  final String verificationStatus;
   final bool available;
   final double rating;
   final int ratingCount;
@@ -34,6 +35,7 @@ class DeliveryPartner {
     this.settlementRequired = false,
     this.userId,
     required this.active,
+    this.verificationStatus = 'VERIFIED',
     required this.available,
     required this.rating,
     this.ratingCount = 0,
@@ -58,7 +60,6 @@ class DeliveryPartner {
   factory DeliveryPartner.fromJson(Map<String, dynamic> json) {
     final phoneStr = json['phone']?.toString() ?? '';
 
-
     return DeliveryPartner(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Delivery Partner',
@@ -66,19 +67,27 @@ class DeliveryPartner {
       cityId: json['cityId']?.toString() ?? '',
       cityName: json['cityName']?.toString() ?? json['city']?.toString() ?? '',
       vehicleNumber: json['vehicleNumber']?.toString() ?? '',
-      drivingLicenseNumber: json['drivingLicenseNumber']?.toString() ?? json['dlNumber']?.toString() ?? '',
+      drivingLicenseNumber:
+          json['drivingLicenseNumber']?.toString() ??
+          json['dlNumber']?.toString() ??
+          '',
       age: (json['age'] as num?)?.toInt() ?? 21,
       upiId: json['upiId']?.toString() ?? '',
-      unsettledCollectionPaise: (json['unsettledCollectionPaise'] as num?)?.toInt() ?? 0,
+      unsettledCollectionPaise:
+          (json['unsettledCollectionPaise'] as num?)?.toInt() ?? 0,
       settlementRequired: json['settlementRequired'] == true,
       userId: json['userId']?.toString(),
       active: json['active'] as bool? ?? true,
+      verificationStatus: json['verificationStatus']?.toString() ?? 'VERIFIED',
       available: json['available'] as bool? ?? true,
       rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
       ratingCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
       totalDeliveries: (json['totalDeliveries'] as num?)?.toInt() ?? 0,
       activeOrderCount: (json['activeOrderCount'] as num?)?.toInt() ?? 0,
-      floatingWalletBalance: (json['floatingWalletBalance'] as num?)?.toDouble() ?? (json['codCashCollectedByRider'] as num?)?.toDouble() ?? 0.0,
+      floatingWalletBalance:
+          (json['floatingWalletBalance'] as num?)?.toDouble() ??
+          (json['codCashCollectedByRider'] as num?)?.toDouble() ??
+          0.0,
       createdAt: json['createdAt']?.toString() ?? '',
     );
   }
