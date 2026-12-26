@@ -817,6 +817,31 @@ class ApiService {
     return DeliveryPartner.fromJson(jsonDecode(response.body));
   }
 
+  Future<List<Map<String, dynamic>>> fetchRiderWalletHistory(
+    String partnerId,
+  ) async {
+    try {
+      final response = await _executeWithTimeout(
+        () => _client.get(
+          Uri.parse(
+            '$baseUrl/api/v1/admin/delivery-partners/$partnerId/wallet-history',
+          ),
+          headers: _headers,
+        ),
+      );
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        final list = decoded is List
+            ? decoded
+            : (decoded is Map<String, dynamic>
+                  ? (decoded['transactions'] as List<dynamic>? ?? [])
+                  : <dynamic>[]);
+        return list.whereType<Map<String, dynamic>>().toList();
+      }
+    } catch (_) {}
+    return <Map<String, dynamic>>[];
+  }
+
   Future<Map<String, dynamic>> fetchRiderWallet(String partnerId) async {
     final response = await _executeWithTimeout(
       () => _client.get(

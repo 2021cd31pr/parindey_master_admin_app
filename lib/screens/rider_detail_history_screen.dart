@@ -36,6 +36,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
 
   AdminRiderAccountingResponse? _accountingData;
   DeliveryPartner? _collectionPartner;
+  List<Map<String, dynamic>> _walletTransactions = [];
   List<HotelOrderItem> _orders = [];
   List<RiderPayoutDto> _payouts = [];
   bool _isLoading = true;
@@ -101,9 +102,13 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
       final partner = isLoadMore
           ? _collectionPartner
           : await _apiService.fetchCollectionPartner(widget.partnerId);
+      final walletTransactions = isLoadMore
+          ? _walletTransactions
+          : await _apiService.fetchRiderWalletHistory(widget.partnerId);
       if (mounted) {
         setState(() {
           if (partner != null) _collectionPartner = partner;
+          _walletTransactions = walletTransactions;
           _accountingData = fetched;
           if (isLoadMore) {
             _orders.addAll(fetched.orders);
@@ -1001,7 +1006,7 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                                   Text(
                                                     finalAmountToCollect > 0.01
                                                         ? 'Final amount to collect: \u20B9${finalAmountToCollect.toStringAsFixed(2)}'
-                                                        : 'Final amount to pay: \u20B9${finalAmountToPay.toStringAsFixed(2)}',
+                                                        : 'Final amount to collect: \u20B90.00',
                                                     style: const TextStyle(
                                                       color:
                                                           AppTheme.textPrimary,
@@ -1014,6 +1019,171 @@ class _RiderDetailHistoryScreenState extends State<RiderDetailHistoryScreen>
                                               ),
                                             ),
                                           ],
+                                          const SizedBox(height: 12),
+                                          const Divider(
+                                            color: AppTheme.borderLight,
+                                            height: 1,
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              const Text(
+                                                'Collection & Settlement History',
+                                                style: TextStyle(
+                                                  color: AppTheme.textPrimary,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                              Text(
+                                                '${_walletTransactions.length} entries',
+                                                style: const TextStyle(
+                                                  color: AppTheme.textSecondary,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          if (_walletTransactions.isEmpty)
+                                            const Text(
+                                              'No collection or settlement entries yet.',
+                                              style: TextStyle(
+                                                color: AppTheme.textSecondary,
+                                                fontSize: 11.5,
+                                              ),
+                                            )
+                                          else
+                                            ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                maxHeight: 220,
+                                              ),
+                                              child: ListView.separated(
+                                                shrinkWrap: true,
+                                                itemCount:
+                                                    _walletTransactions.length,
+                                                separatorBuilder: (_, _) =>
+                                                    const Divider(
+                                                      color:
+                                                          AppTheme.borderLight,
+                                                      height: 10,
+                                                    ),
+                                                itemBuilder: (context, index) {
+                                                  final tx =
+                                                      _walletTransactions[index];
+                                                  final type =
+                                                      tx['type']
+                                                          ?.toString()
+                                                          .toUpperCase() ??
+                                                      '';
+                                                  final amountPaise =
+                                                      (tx['amountPaise']
+                                                              as num? ??
+                                                          0)
+                                                      .toInt();
+                                                  final isCodCollection =
+                                                      type == 'COD_COLLECTION';
+                                                  final occurredAt =
+                                                      tx['occurredAt']
+                                                          ?.toString() ??
+                                                      tx['createdAt']
+                                                          ?.toString() ??
+                                                      '';
+                                                  final orderRef =
+                                                      tx['orderNumber']
+                                                          ?.toString() ??
+                                                      tx['orderId']
+                                                          ?.toString() ??
+                                                      tx['reference']
+                                                          ?.toString() ??
+                                                      '';
+                                                  final title = isCodCollection
+                                                      ? 'COD Collection'
+                                                      : 'Cash Collected / Settled by Admin';
+                                                  final amountStr = isCodCollection
+                                                      ? '+₹${(amountPaise.abs() / 100).toStringAsFixed(2)}'
+                                                      : '-₹${(amountPaise.abs() / 100).toStringAsFixed(2)}';
+                                                  final subtitleParts =
+                                                      <String>[
+                                                        if (occurredAt
+                                                            .isNotEmpty)
+                                                          _formatShortTimestamp(
+                                                            occurredAt,
+                                                          ),
+                                                        if (isCodCollection &&
+                                                            orderRef.isNotEmpty)
+                                                          'Order #$orderRef',
+                                                      ];
+                                                  return Row(
+                                                    children: [
+                                                      Icon(
+                                                        isCodCollection
+                                                            ? Icons
+                                                                  .arrow_downward_rounded
+                                                            : Icons
+                                                                  .check_circle_outline,
+                                                        size: 15,
+                                                        color: isCodCollection
+                                                            ? AppTheme
+                                                                  .warningText
+                                                            : AppTheme
+                                                                  .successText,
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
+                                                          children: [
+                                                            Text(
+                                                              title,
+                                                              style: const TextStyle(
+                                                                color: AppTheme
+                                                                    .textPrimary,
+                                                                fontSize: 11.5,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
+                                                            ),
+                                                            if (subtitleParts
+                                                                .isNotEmpty)
+                                                              Text(
+                                                                subtitleParts
+                                                                    .join(
+                                                                      ' · ',
+                                                                    ),
+                                                                style: const TextStyle(
+                                                                  color: AppTheme
+                                                                      .textSecondary,
+                                                                  fontSize:
+                                                                      10.5,
+                                                                ),
+                                                              ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        amountStr,
+                                                        style: TextStyle(
+                                                          color: isCodCollection
+                                                              ? AppTheme
+                                                                    .warningText
+                                                              : AppTheme
+                                                                    .successText,
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  );
+                                                },
+                                              ),
+                                            ),
                                         ],
                                       ),
                                     ),
